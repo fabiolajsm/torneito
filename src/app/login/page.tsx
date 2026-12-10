@@ -61,6 +61,9 @@ export default function LoginPage() {
             {busy ? t("loading") : t("login")}
           </button>
         </form>
+        <p className="auth-switch">
+          {t("noAccount")} <Link href="/register">{t("register")}</Link>
+        </p>
       </section>
     </main>
   );
@@ -84,9 +87,8 @@ export default function LoginPage() {
       }
       if (!result.user) throw new Error("No se pudo validar la sesión.");
       router.push(
-        result.user.role === "SUPERADMIN" ||
-          result.user.can_create_tournaments
-          ? "/admin"
+        result.user.role === "SUPERADMIN" || result.user.can_create_tournaments
+          ? "/myTournaments"
           : "/profile",
       );
     } catch (reason) {

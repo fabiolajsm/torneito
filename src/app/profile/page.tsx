@@ -209,12 +209,6 @@ export default function ProfilePage() {
                 <span className="eyebrow">{t("academy")}</span>
                 <p>{profile.academy_name || "—"}</p>
               </div>
-              <div>
-                <span className="eyebrow">{t("role")}</span>
-                <p>
-                  <span className="profile-role">{profile.role}</span>
-                </p>
-              </div>
             </div>
 
             <p className="profile-permission">

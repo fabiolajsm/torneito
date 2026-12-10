@@ -1,12 +1,12 @@
 create extension if not exists pgcrypto;
 
 create table public.users (
-  id uuid primary key references auth.users(id) on delete cascade,
+  id uuid primary key default gen_random_uuid(),
   email varchar unique not null,
   password text not null default '',
   names varchar not null,
   academy_name varchar null,
-  role varchar not null default 'admin',
+  role varchar not null default 'user',
   is_active boolean not null default true,
   can_create_tournaments boolean not null default false,
   created_at timestamptz not null default now(),
@@ -244,6 +244,3 @@ create policy "Owners manage match periods" on public.match_periods for all usin
   exists (select 1 from public.matches m join public.tournaments t on t.id = m.tournament_id
     where m.id = match_id and t.user_id = auth.uid())
 );
-create policy "Users read own profile" on public.users for select using (id = auth.uid());
-create policy "Users create own profile" on public.users for insert with check (id = auth.uid());
-create policy "Users update own profile" on public.users for update using (id = auth.uid()) with check (id = auth.uid());

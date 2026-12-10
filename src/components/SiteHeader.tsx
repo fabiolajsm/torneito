@@ -53,7 +53,12 @@ export default function SiteHeader() {
           {t("home")}
         </Link>
         {isAuthenticated && (
-          <Link href="/admin" aria-current="page">
+          <Link
+            href="/myTournaments"
+            aria-current={
+              pathname.startsWith("/myTournaments") ? "page" : undefined
+            }
+          >
             {t("myTournaments")}
           </Link>
         )}

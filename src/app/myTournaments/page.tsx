@@ -9,7 +9,7 @@ import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n";
 import type { Tournament } from "@/types/database";
 
-export default function AdminPage() {
+export default function MyTournamentsPage() {
   const { t } = useI18n();
   const router = useRouter();
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
@@ -43,6 +43,7 @@ export default function AdminPage() {
         };
       };
       setAdminProfile(user);
+      if (user.role !== "SUPERADMIN" && !user.can_create_tournaments) return;
       if (!isSupabaseConfigured()) {
         setError(t("configure"));
         return;
@@ -69,7 +70,7 @@ export default function AdminPage() {
         {adminProfile &&
           (adminProfile.role === "SUPERADMIN" ||
             adminProfile.can_create_tournaments) && (
-            <Link href="/admin/tournaments/new" className="button">
+            <Link href="/myTournaments/tournaments/new" className="button">
               <Plus size={17} />
               {t("newTournament")}
             </Link>
@@ -90,7 +91,7 @@ export default function AdminPage() {
             <Link
               key={tournament.id}
               className="admin-tournament-row"
-              href={`/admin/tournaments/${tournament.id}`}
+              href={`/myTournaments/tournaments/${tournament.id}`}
             >
               <div>
                 <span className="eyebrow">

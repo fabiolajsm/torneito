@@ -248,9 +248,9 @@ export default function TournamentAdminDetailPage() {
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
   }
 
-  if (!tournament) return <main className="page-shell narrow-page"><Link href="/admin" className="back-link"><ArrowLeft size={16} />Volver</Link><p className={error ? "notice notice-error" : "empty-state"}>{error || "Cargando..."}</p></main>;
+  if (!tournament) return <main className="page-shell narrow-page"><Link href="/myTournaments" className="back-link"><ArrowLeft size={16} />Volver</Link><p className={error ? "notice notice-error" : "empty-state"}>{error || "Cargando..."}</p></main>;
   return <main className="page-shell admin-page">
-    <Link href="/admin" className="back-link"><ArrowLeft size={16} />Volver a mis torneos</Link>
+    <Link href="/myTournaments" className="back-link"><ArrowLeft size={16} />Volver a mis torneos</Link>
     <div className="section-heading admin-heading"><div><span className="eyebrow">ADMINISTRACIÓN</span><h1>{tournament.name}</h1></div><Link className="button button-outline" href={`/t/${id}`}>Ver página pública</Link></div>
     {error && <p className="notice notice-error">{error}</p>}{notice && <p className="notice">{notice}</p>}
     <div className="admin-layout">

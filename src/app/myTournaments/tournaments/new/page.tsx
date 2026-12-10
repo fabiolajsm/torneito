@@ -96,12 +96,12 @@ export default function NewTournamentPage() {
       if (!response.ok || !result.tournament) {
         throw new Error(result.error || "No se pudo crear el torneo.");
       }
-      router.push(`/admin/tournaments/${result.tournament.id}`);
+      router.push(`/myTournaments/tournaments/${result.tournament.id}`);
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
     finally { setBusy(false); }
   }
 
-  return <main className="page-shell narrow-page"><Link href="/admin" className="back-link"><ArrowLeft size={16} />{t("back")}</Link>
+  return <main className="page-shell narrow-page"><Link href="/myTournaments" className="back-link"><ArrowLeft size={16} />{t("back")}</Link>
     <section className="panel form-panel"><span className="eyebrow">{t("startOrganizing")}</span><h1>{t("newTournament")}</h1><p>{t("newTournamentHelp")}</p>
       <form className="stack-form" onSubmit={submit}><label>{t("tournamentName")}<input required minLength={2} value={name} onChange={(event) => setName(event.target.value)} /></label>
         <label>{t("sport")}<select required value={sportId} onChange={(event) => setSportId(event.target.value)}>{sports.map((sport) => <option key={sport.id} value={sport.id}>{sport.name}</option>)}</select></label>
