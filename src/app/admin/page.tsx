@@ -1,0 +1,39 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import StatusBadge from "@/components/StatusBadge";
+import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { useI18n } from "@/lib/i18n";
+import type { Tournament } from "@/types/database";
+
+export default function AdminPage() {
+  const { t } = useI18n();
+  const router = useRouter();
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!isSupabaseConfigured()) { setError(t("configure")); return; }
+    async function load() {
+      const supabase = getSupabase();
+      const sessionResponse = await fetch("/api/auth/me", { cache: "no-store" });
+      if (!sessionResponse.ok) { router.replace("/login"); return; }
+      const { user } = await sessionResponse.json() as {
+        user: { id: string; role: "ADMIN" | "SUPERADMIN" };
+      };
+      let query = supabase.from("tournaments").select("*");
+      if (user.role !== "SUPERADMIN") query = query.eq("user_id", user.id);
+      const { data, error: queryError } = await query.order("created_at", { ascending: false });
+      if (queryError) setError(queryError.message); else setTournaments((data ?? []) as Tournament[]);
+    }
+    void load();
+  }, [router, t]);
+  return <main className="page-shell admin-page"><div className="section-heading admin-heading"><div><span className="eyebrow">{t("yourSpace")}</span><h1>{t("myTournaments")}</h1></div><Link href="/admin/tournaments/new" className="button"><Plus size={17} />{t("newTournament")}</Link></div>
+    {error && <p className="notice notice-error">{error}</p>}
+    {tournaments.length ? <div className="admin-tournament-list">{tournaments.map((tournament) => <Link key={tournament.id} className="admin-tournament-row" href={`/admin/tournaments/${tournament.id}`}>
+      <div><span className="eyebrow">{new Date(tournament.created_at).toLocaleDateString()}</span><h2>{tournament.name}</h2><p>{tournament.teams_count} equipos · {tournament.periods_count} períodos</p></div><StatusBadge status={tournament.status} /><ArrowUpRight size={18} />
+    </Link>)}</div> : !error && <div className="empty-panel"><p>{t("noCreatedTournaments")}</p><Link className="button button-outline" href="/admin/tournaments/new">{t("createTournament")}</Link></div>}
+  </main>;
+}
