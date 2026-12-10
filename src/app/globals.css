@@ -150,6 +150,22 @@ button {
   background: var(--surface);
 }
 
+.logout-spinner {
+  animation: logout-spin .9s linear infinite;
+}
+
+@keyframes logout-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logout-spinner {
+    animation: none;
+  }
+}
+
 .language-control {
   display: flex;
   align-items: center;

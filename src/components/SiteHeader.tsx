@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, UserRound, Volleyball } from "lucide-react";
+import { LoaderCircle, LogOut, UserRound, Volleyball } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
@@ -15,6 +15,7 @@ export default function SiteHeader() {
 
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -82,33 +83,45 @@ export default function SiteHeader() {
         {isAuthenticated ? (
           <button
             className="icon-button"
-            aria-label={t("logout")}
-            title={t("logout")}
+            aria-label={loggingOut ? t("loading") : t("logout")}
+            title={loggingOut ? t("loading") : t("logout")}
             type="button"
             onClick={logout}
             disabled={loggingOut}
           >
-            <LogOut size={17} />
+            {loggingOut ? (
+              <LoaderCircle className="logout-spinner" size={17} />
+            ) : (
+              <LogOut size={17} />
+            )}
           </button>
         ) : isAuthenticated === false ? (
           <Link className="button button-small" href="/login">
             {t("login")}
           </Link>
         ) : null}
+        {logoutError && (
+          <span className="form-error" role="alert">
+            {logoutError}
+          </span>
+        )}
       </div>
     </header>
   );
 
   async function logout() {
     setLoggingOut(true);
+    setLogoutError("");
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) {
         throw new Error(`No se pudo cerrar sesión (${response.status}).`);
       }
+      setIsAuthenticated(false);
       router.replace("/");
     } catch (reason) {
       console.error("Error al cerrar sesión:", reason);
+      setLogoutError(t("logoutFailed"));
     } finally {
       setLoggingOut(false);
     }
