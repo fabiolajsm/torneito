@@ -1112,6 +1112,40 @@ p {
   font: 750 20px/1.2 Manrope, sans-serif;
 }
 
+.save-confirmation {
+  width: min(440px, calc(100% - 32px));
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.save-confirmation::backdrop {
+  background: rgba(0, 0, 0, .52);
+}
+
+.save-confirmation h2 {
+  margin: 0 0 10px;
+  font: 750 20px/1.2 Manrope, sans-serif;
+}
+
+.save-confirmation p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.save-confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
 .profile-management {
   display: grid;
   gap: 14px;
