@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {  LogOut, UserRound, Volleyball } from "lucide-react";
+import { LogOut, UserRound, Volleyball } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
@@ -49,33 +49,37 @@ export default function SiteHeader() {
       </Link>
 
       <nav className="primary-nav" aria-label={t("navigation")}>
-        <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
-          {t("home")}
-        </Link>
         {isAuthenticated && (
-          <Link
-            href="/myTournaments"
-            aria-current={
-              pathname.startsWith("/myTournaments") ? "page" : undefined
-            }
-          >
-            {t("myTournaments")}
-          </Link>
+          <>
+            <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
+              {t("home")}
+            </Link>
+            <Link
+              href="/myTournaments"
+              aria-current={
+                pathname.startsWith("/myTournaments") ? "page" : undefined
+              }
+            >
+              {t("myTournaments")}
+            </Link>
+          </>
         )}
       </nav>
 
       <div className="header-tools">
         <LanguageSwitcher />
         <ThemeToggle />
-        <Link
-          className="icon-button"
-          href={isAuthenticated ? "/profile" : "/login"}
-          aria-label={t("profile")}
-          title={t("profile")}
-        >
-          <UserRound size={18} />
-        </Link>
-        {isAuthenticated === true ? (
+        {isAuthenticated && (
+          <Link
+            className="icon-button"
+            href="/profile"
+            aria-label={t("profile")}
+            title={t("profile")}
+          >
+            <UserRound size={18} />
+          </Link>
+        )}
+        {isAuthenticated ? (
           <button
             className="icon-button"
             aria-label={t("logout")}
