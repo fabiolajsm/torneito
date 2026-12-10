@@ -15,7 +15,8 @@ export interface User {
   password: string;
   names: string;
   academy_name: string | null;
-  role: "ADMIN" | "SUPERADMIN";
+  role: string;
+  can_create_tournaments: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;

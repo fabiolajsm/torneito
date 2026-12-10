@@ -10,7 +10,8 @@ export interface AuthSession {
   id: string;
   email: string;
   names: string;
-  role: "SUPERADMIN" | "ADMIN";
+  role: string;
+  can_create_tournaments: boolean;
   exp: number;
 }
 
@@ -55,11 +56,15 @@ export function verifySessionToken(token: string): AuthSession | null {
     const session = JSON.parse(
       Buffer.from(payload, "base64url").toString("utf8"),
     ) as AuthSession;
+    if (session.can_create_tournaments === undefined) {
+      session.can_create_tournaments = false;
+    }
     if (
       typeof session.id !== "string" ||
       typeof session.email !== "string" ||
       typeof session.names !== "string" ||
-      (session.role !== "SUPERADMIN" && session.role !== "ADMIN") ||
+      typeof session.role !== "string" ||
+      typeof session.can_create_tournaments !== "boolean" ||
       !Number.isInteger(session.exp) ||
       session.exp <= Math.floor(Date.now() / 1000)
     ) {

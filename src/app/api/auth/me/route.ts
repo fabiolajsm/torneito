@@ -1,26 +1,10 @@
 import { NextResponse } from "next/server";
-import { getAuthSession } from "@/lib/auth-session";
-import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { getActiveAuthUser } from "@/lib/auth-user";
 
 export async function GET() {
-  const session = await getAuthSession();
-  if (!session) {
-    return NextResponse.json(
-      { error: "No autenticado." },
-      { status: 401, headers: { "Cache-Control": "no-store" } },
-    );
-  }
-
   try {
-    const supabase = getSupabaseAdmin();
-    const { data: user, error } = await supabase
-      .from("users")
-      .select("id, email, names, role, is_active")
-      .eq("id", session.id)
-      .maybeSingle();
-    if (error) throw error;
-    const role = typeof user?.role === "string" ? user.role.toUpperCase() : "";
-    if (!user || !user.is_active || (role !== "ADMIN" && role !== "SUPERADMIN")) {
+    const user = await getActiveAuthUser();
+    if (!user) {
       return NextResponse.json(
         { error: "No autenticado." },
         { status: 401, headers: { "Cache-Control": "no-store" } },
@@ -28,7 +12,17 @@ export async function GET() {
     }
 
     return NextResponse.json(
-      { user: { id: user.id, email: user.email, names: user.names, role } },
+      {
+        user: {
+          id: user.id,
+          email: user.email,
+          names: user.names,
+          academy_name: user.academy_name,
+          role: user.role,
+          is_active: user.is_active,
+          can_create_tournaments: user.can_create_tournaments,
+        },
+      },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {

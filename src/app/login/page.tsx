@@ -52,7 +52,7 @@ export default function LoginPage() {
                 aria-pressed={showPassword}
                 onClick={() => setShowPassword((visible) => !visible)}
               >
-                {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                {!showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
             </div>
           </label>
@@ -75,10 +75,20 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      const result = (await response.json()) as { error?: string };
-      if (!response.ok)
+      const result = (await response.json()) as {
+        error?: string;
+        user?: { role: string; can_create_tournaments: boolean };
+      };
+      if (!response.ok) {
         throw new Error(result.error || "No se pudo iniciar sesión.");
-      router.push("/admin");
+      }
+      if (!result.user) throw new Error("No se pudo validar la sesión.");
+      router.push(
+        result.user.role === "SUPERADMIN" ||
+          result.user.can_create_tournaments
+          ? "/admin"
+          : "/profile",
+      );
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {

@@ -17,7 +17,7 @@ function passwordsMatch(stored: string, provided: string): boolean {
 }
 
 export async function POST(request: Request) {
-  let body: { email?: unknown; password?: unknown };
+  let body: { email?: unknown; password?: unknown } | null;
   try {
     body = await request.json();
   } catch {
@@ -25,6 +25,8 @@ export async function POST(request: Request) {
   }
 
   if (
+    !body ||
+    typeof body !== "object" ||
     typeof body.email !== "string" ||
     typeof body.password !== "string" ||
     !body.email.trim() ||
@@ -42,7 +44,9 @@ export async function POST(request: Request) {
     const supabase = getSupabaseAdmin();
     const { data: user, error } = await supabase
       .from("users")
-      .select("id, email, password, names, role, is_active")
+      .select(
+        "id, email, password, names, academy_name, role, is_active, can_create_tournaments",
+      )
       .eq("email", body.email.trim().toLowerCase())
       .maybeSingle();
     if (error) throw error;
@@ -51,8 +55,7 @@ export async function POST(request: Request) {
     if (
       !user ||
       !user.is_active ||
-      !passwordsMatch(user.password, body.password) ||
-      (role !== "ADMIN" && role !== "SUPERADMIN")
+      !passwordsMatch(user.password, body.password)
     ) {
       return NextResponse.json(
         { error: "Email o contraseña incorrectos." },
@@ -65,9 +68,17 @@ export async function POST(request: Request) {
       email: user.email,
       names: user.names,
       role,
+      can_create_tournaments: user.can_create_tournaments === true,
     });
     const response = NextResponse.json({
-      user: { id: user.id, email: user.email, names: user.names, role },
+      user: {
+        id: user.id,
+        email: user.email,
+        names: user.names,
+        academy_name: user.academy_name,
+        role,
+        can_create_tournaments: user.can_create_tournaments === true,
+      },
     });
     response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
     response.headers.set("Cache-Control", "no-store");

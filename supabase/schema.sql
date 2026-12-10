@@ -8,9 +8,13 @@ create table public.users (
   academy_name varchar null,
   role varchar not null default 'admin',
   is_active boolean not null default true,
+  can_create_tournaments boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.users
+  add column if not exists can_create_tournaments boolean not null default false;
 
 create table public.sports (
   id uuid primary key default gen_random_uuid(),

@@ -30,36 +30,77 @@ export default function NewTournamentPage() {
       } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
     })();
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    async function checkPermission() {
+      try {
+        const response = await fetch("/api/auth/me", { cache: "no-store" });
+        if (response.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        const result = (await response.json()) as {
+          error?: string;
+          user?: { role: string; can_create_tournaments: boolean };
+        };
+        if (!response.ok || !result.user) {
+          throw new Error(result.error || "No se pudo validar la sesión.");
+        }
+        if (
+          result.user.role !== "SUPERADMIN" &&
+          !result.user.can_create_tournaments
+        ) {
+          router.replace("/profile");
+        }
+      } catch (reason) {
+        console.error("Error al validar el permiso de creación:", reason);
+        if (active) {
+          setError(reason instanceof Error ? reason.message : String(reason));
+        }
+      }
+    }
+    void checkPermission();
+    return () => {
+      active = false;
+    };
+  }, [router]);
+
   const selectedSport = sports.find((sport) => sport.id === sportId);
   async function submit(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError("");
     try {
-      const supabase = getSupabase();
-      const sessionResponse = await fetch("/api/auth/me", { cache: "no-store" });
-      if (!sessionResponse.ok) { router.push("/login"); return; }
-      const { user } = await sessionResponse.json() as { user: { id: string } };
       if (!selectedSport?.details) throw new Error("No hay reglas configuradas para este deporte.");
-      const detail = selectedSport.details;
-      const { data, error: insertError } = await supabase.from("tournaments").insert({
-        user_id: user.id, sport_id: sportId, name, teams_count: teamCount,
-        min_players_per_team: detail.min_players_per_team, max_players_per_team: detail.max_players_per_team,
-        periods_count: detail.periods_count, target_points: detail.target_points, min_point_diff: detail.min_point_diff,
-        period_duration_minutes: detail.period_duration_minutes, has_group_stage: groups,
-        groups_count: groups ? Math.max(2, Math.ceil(teamCount / 4)) : 0,
-        qualifiers_per_group: groups ? 2 : 0, referee_pin: createRefereePin(),
-        status: "draft",
-      }).select("id").single();
-      if (insertError) throw insertError;
-      router.push(`/admin/tournaments/${data.id}`);
+      const response = await fetch("/api/tournaments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          sport_id: sportId,
+          teams_count: teamCount,
+          has_group_stage: groups,
+        }),
+      });
+      const result = (await response.json()) as {
+        error?: string;
+        tournament?: { id: string };
+      };
+      if (response.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      if (response.status === 403) {
+        router.replace("/profile");
+        return;
+      }
+      if (!response.ok || !result.tournament) {
+        throw new Error(result.error || "No se pudo crear el torneo.");
+      }
+      router.push(`/admin/tournaments/${result.tournament.id}`);
     } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)); }
     finally { setBusy(false); }
   }
 
-  function createRefereePin(): string {
-    const value = new Uint32Array(1);
-    crypto.getRandomValues(value);
-    return String(value[0] % 1000000).padStart(6, "0");
-  }
   return <main className="page-shell narrow-page"><Link href="/admin" className="back-link"><ArrowLeft size={16} />{t("back")}</Link>
     <section className="panel form-panel"><span className="eyebrow">{t("startOrganizing")}</span><h1>{t("newTournament")}</h1><p>{t("newTournamentHelp")}</p>
       <form className="stack-form" onSubmit={submit}><label>{t("tournamentName")}<input required minLength={2} value={name} onChange={(event) => setName(event.target.value)} /></label>

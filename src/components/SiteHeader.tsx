@@ -1,13 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import { Volleyball } from "lucide-react";
+import {  LogOut, UserRound, Volleyball } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import ThemeToggle from "@/components/ThemeToggle";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function SiteHeader() {
   const { t } = useI18n();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((response) => {
+        if (response.status === 401) return false;
+        if (!response.ok) {
+          throw new Error(`No se pudo validar la sesión (${response.status}).`);
+        }
+        return true;
+      })
+      .then((authenticated) => {
+        if (active) setIsAuthenticated(authenticated);
+      })
+      .catch((error: unknown) => {
+        console.error("Error al validar la sesión:", error);
+        if (active) setIsAuthenticated(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
   return (
     <header className="site-header">
       <Link href="/" className="brand">
@@ -17,13 +48,60 @@ export default function SiteHeader() {
         torneito<span className="brand-dot">.</span>
       </Link>
 
+      <nav className="primary-nav" aria-label={t("navigation")}>
+        <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
+          {t("home")}
+        </Link>
+        {isAuthenticated && (
+          <Link href="/admin" aria-current="page">
+            {t("myTournaments")}
+          </Link>
+        )}
+      </nav>
+
       <div className="header-tools">
         <LanguageSwitcher />
         <ThemeToggle />
-        <Link className="button button-small" href="/login">
-          {t("login")}
+        <Link
+          className="icon-button"
+          href={isAuthenticated ? "/profile" : "/login"}
+          aria-label={t("profile")}
+          title={t("profile")}
+        >
+          <UserRound size={18} />
         </Link>
+        {isAuthenticated === true ? (
+          <button
+            className="icon-button"
+            aria-label={t("logout")}
+            title={t("logout")}
+            type="button"
+            onClick={logout}
+            disabled={loggingOut}
+          >
+            <LogOut size={17} />
+          </button>
+        ) : isAuthenticated === false ? (
+          <Link className="button button-small" href="/login">
+            {t("login")}
+          </Link>
+        ) : null}
       </div>
     </header>
   );
+
+  async function logout() {
+    setLoggingOut(true);
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) {
+        throw new Error(`No se pudo cerrar sesión (${response.status}).`);
+      }
+      router.replace("/");
+    } catch (reason) {
+      console.error("Error al cerrar sesión:", reason);
+    } finally {
+      setLoggingOut(false);
+    }
+  }
 }
