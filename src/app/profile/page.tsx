@@ -18,21 +18,24 @@ type ProfileUser = {
 
 type ManagedUser = ProfileUser;
 type UserAccessField = "can_create_tournaments" | "is_active";
+type SaveDialog = {
+  stage: "confirm" | "success";
+  target: "profile" | "users";
+};
 
 export default function ProfilePage() {
   const { t } = useI18n();
   const router = useRouter();
   const [profile, setProfile] = useState<ProfileUser | null>(null);
   const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [pendingUsers, setPendingUsers] = useState<ManagedUser[]>([]);
   const [names, setNames] = useState("");
   const [academyName, setAcademyName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingUsers, setSavingUsers] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
-  const [saveDialog, setSaveDialog] = useState<"confirm" | "success" | null>(
-    null,
-  );
+  const [saveDialog, setSaveDialog] = useState<SaveDialog | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const saveConfirmationRef = useRef<HTMLDialogElement>(null);
@@ -40,6 +43,18 @@ export default function ProfilePage() {
     profile !== null &&
     (names.trim() !== profile.names ||
       academyName.trim() !== (profile.academy_name ?? ""));
+  const hasUserChanges = users.some((user) => {
+    const pendingUser = pendingUsers.find(
+      (candidate) => candidate.id === user.id,
+    );
+    return (
+      pendingUser !== undefined &&
+      (pendingUser.can_create_tournaments !== user.can_create_tournaments ||
+        pendingUser.is_active !== user.is_active)
+    );
+  });
+  const dialogSaving = saveDialog?.target === "users" ? savingUsers : saving;
+  const dialogIsSuccess = saveDialog?.stage === "success";
 
   useEffect(() => {
     let active = true;
@@ -77,7 +92,10 @@ export default function ProfilePage() {
               usersResult.error || "No se pudieron cargar los usuarios.",
             );
           }
-          if (active) setUsers(usersResult.users);
+          if (active) {
+            setUsers(usersResult.users);
+            setPendingUsers(usersResult.users);
+          }
         }
       } catch (reason) {
         console.error("Error al cargar el perfil:", reason);
@@ -108,7 +126,7 @@ export default function ProfilePage() {
   function requestSaveConfirmation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!hasProfileChanges || saving) return;
-    setSaveDialog("confirm");
+    setSaveDialog({ stage: "confirm", target: "profile" });
   }
 
   function closeSaveDialog() {
@@ -119,7 +137,7 @@ export default function ProfilePage() {
   }
 
   async function saveProfile() {
-    if (!hasProfileChanges || saving) return;
+    if (!hasProfileChanges || saving || saveDialog?.target !== "profile") return;
     setSaving(true);
     setError("");
     setNotice("");
@@ -140,7 +158,7 @@ export default function ProfilePage() {
       setNames(result.user.names);
       setAcademyName(result.user.academy_name ?? "");
       setNotice(t("profileSaved"));
-      setSaveDialog("success");
+      setSaveDialog({ stage: "success", target: "profile" });
     } catch (reason) {
       closeSaveDialog();
       setError(reason instanceof Error ? reason.message : String(reason));
@@ -149,37 +167,78 @@ export default function ProfilePage() {
     }
   }
 
-  async function updateUserAccess(
+  function updatePendingUserAccess(
     userId: string,
     field: UserAccessField,
     value: boolean,
   ) {
-    setUpdatingUserId(userId);
+    setPendingUsers((currentUsers) =>
+      currentUsers.map((user) =>
+        user.id === userId ? { ...user, [field]: value } : user,
+      ),
+    );
+  }
+
+  function requestUserSaveConfirmation() {
+    if (!hasUserChanges || savingUsers) return;
+    setError("");
+    setNotice("");
+    setSaveDialog({ stage: "confirm", target: "users" });
+  }
+
+  async function saveUserChanges() {
+    if (!hasUserChanges || savingUsers || saveDialog?.target !== "users") return;
+    setSavingUsers(true);
     setError("");
     setNotice("");
     try {
-      const response = await fetch("/api/admin/users", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: userId, [field]: value }),
+      const changedUsers = pendingUsers.filter((pendingUser) => {
+        const currentUser = users.find((user) => user.id === pendingUser.id);
+        return (
+          currentUser !== undefined &&
+          (pendingUser.can_create_tournaments !==
+            currentUser.can_create_tournaments ||
+            pendingUser.is_active !== currentUser.is_active)
+        );
       });
-      const result = (await response.json()) as {
-        error?: string;
-        user?: ManagedUser;
-      };
-      const updatedUser = result.user;
-      if (!response.ok || !updatedUser) {
-        throw new Error(result.error || "No se pudo actualizar el usuario.");
+
+      for (const pendingUser of changedUsers) {
+        const response = await fetch("/api/admin/users", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: pendingUser.id,
+            can_create_tournaments: pendingUser.can_create_tournaments,
+            is_active: pendingUser.is_active,
+          }),
+        });
+        const result = (await response.json()) as {
+          error?: string;
+          user?: ManagedUser;
+        };
+        if (!response.ok || !result.user) {
+          throw new Error(result.error || "No se pudo actualizar el usuario.");
+        }
+
+        const updatedUser = result.user;
+        setUsers((currentUsers) =>
+          currentUsers.map((user) =>
+            user.id === updatedUser.id ? updatedUser : user,
+          ),
+        );
+        setPendingUsers((currentUsers) =>
+          currentUsers.map((user) =>
+            user.id === updatedUser.id ? updatedUser : user,
+          ),
+        );
       }
-      setUsers((currentUsers) =>
-        currentUsers.map((user) =>
-          user.id === updatedUser.id ? updatedUser : user,
-        ),
-      );
+
+      setSaveDialog({ stage: "success", target: "users" });
     } catch (reason) {
+      closeSaveDialog();
       setError(reason instanceof Error ? reason.message : String(reason));
     } finally {
-      setUpdatingUserId(null);
+      setSavingUsers(false);
     }
   }
 
@@ -288,51 +347,62 @@ export default function ProfilePage() {
                 <p className="empty-panel">{t("noUsers")}</p>
               ) : (
                 <div className="user-management-list">
-                  {users.map((user) => (
-                    <article className="user-management-item" key={user.id}>
-                      <div className="user-management-identity">
-                        <strong>{user.names}</strong>
-                        <span>{user.email}</span>
-                        <small>{user.role}</small>
-                      </div>
-                      <div className="user-management-controls">
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={user.can_create_tournaments}
-                            disabled={updatingUserId !== null}
-                            onChange={(event) =>
-                              void updateUserAccess(
-                                user.id,
-                                "can_create_tournaments",
-                                event.target.checked,
-                              )
-                            }
-                          />
-                          {t("canCreateTournaments")}
-                        </label>
-                        <label>
-                          <input
-                            type="checkbox"
-                            checked={user.is_active}
-                            disabled={
-                              updatingUserId !== null || user.id === profile.id
-                            }
-                            onChange={(event) =>
-                              void updateUserAccess(
-                                user.id,
-                                "is_active",
-                                event.target.checked,
-                              )
-                            }
-                          />
-                          {t("accountActive")}
-                        </label>
-                      </div>
-                    </article>
-                  ))}
+                  {users.map((user) => {
+                    const pendingUser =
+                      pendingUsers.find((candidate) => candidate.id === user.id) ??
+                      user;
+                    return (
+                      <article className="user-management-item" key={user.id}>
+                        <div className="user-management-identity">
+                          <strong>{user.names}</strong>
+                          <span>{user.email}</span>
+                          <small>{user.role}</small>
+                        </div>
+                        <div className="user-management-controls">
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={pendingUser.can_create_tournaments}
+                              disabled={savingUsers}
+                              onChange={(event) =>
+                                updatePendingUserAccess(
+                                  user.id,
+                                  "can_create_tournaments",
+                                  event.target.checked,
+                                )
+                              }
+                            />
+                            {t("canCreateTournaments")}
+                          </label>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={pendingUser.is_active}
+                              disabled={savingUsers || user.id === profile.id}
+                              onChange={(event) =>
+                                updatePendingUserAccess(
+                                  user.id,
+                                  "is_active",
+                                  event.target.checked,
+                                )
+                              }
+                            />
+                            {t("accountActive")}
+                          </label>
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
               )}
+              <button
+                className="button"
+                type="button"
+                disabled={!hasUserChanges || savingUsers}
+                onClick={requestUserSaveConfirmation}
+              >
+                {savingUsers ? t("loading") : t("saveChanges")}
+              </button>
             </section>
           )}
         </>
@@ -346,13 +416,13 @@ export default function ProfilePage() {
           aria-labelledby="profile-save-dialog-title"
           aria-describedby="profile-save-dialog-description"
           onCancel={(event) => {
-            if (saveDialog === "success" || saving) event.preventDefault();
-            else setSaveDialog(null);
+            if (dialogIsSuccess || dialogSaving) event.preventDefault();
+            else closeSaveDialog();
           }}
           onClick={(event) => {
             if (
-              saveDialog === "confirm" &&
-              !saving &&
+              saveDialog.stage === "confirm" &&
+              !dialogSaving &&
               event.target === event.currentTarget
             ) {
               closeSaveDialog();
@@ -360,17 +430,29 @@ export default function ProfilePage() {
           }}
         >
           <h2 id="profile-save-dialog-title">
-            {t(saveDialog === "success" ? "profileSaved" : "confirmSaveTitle")}
+            {t(
+              saveDialog.target === "users"
+                ? dialogIsSuccess
+                  ? "userChangesSaved"
+                  : "confirmUserChangesTitle"
+                : dialogIsSuccess
+                  ? "profileSaved"
+                  : "confirmSaveTitle",
+            )}
           </h2>
           <p id="profile-save-dialog-description">
             {t(
-              saveDialog === "success"
-                ? "profileUpdateSuccess"
-                : "confirmSaveProfile",
+              saveDialog.target === "users"
+                ? dialogIsSuccess
+                  ? "userChangesSavedMessage"
+                  : "confirmUserChangesMessage"
+                : dialogIsSuccess
+                  ? "profileUpdateSuccess"
+                  : "confirmSaveProfile",
             )}
           </p>
           <div className="save-confirmation-actions">
-            {saveDialog === "success" ? (
+            {dialogIsSuccess ? (
               <button
                 className="button"
                 type="button"
@@ -385,7 +467,7 @@ export default function ProfilePage() {
                   className="button button-outline"
                   type="button"
                   onClick={closeSaveDialog}
-                  disabled={saving}
+                  disabled={dialogSaving}
                   autoFocus
                 >
                   {t("cancel")}
@@ -393,10 +475,16 @@ export default function ProfilePage() {
                 <button
                   className="button"
                   type="button"
-                  onClick={() => void saveProfile()}
-                  disabled={saving}
+                  onClick={() => {
+                    if (saveDialog.target === "users") {
+                      void saveUserChanges();
+                    } else {
+                      void saveProfile();
+                    }
+                  }}
+                  disabled={dialogSaving}
                 >
-                  {saving ? t("loading") : t("confirm")}
+                  {dialogSaving ? t("loading") : t("confirm")}
                 </button>
               </>
             )}

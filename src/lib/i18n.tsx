@@ -36,6 +36,12 @@ const translations = {
     ok: "OK",
     userManagement: "Gestión de usuarios",
     noUsers: "No hay usuarios para mostrar.",
+    confirmUserChangesTitle: "Confirmar cambios de usuarios",
+    confirmUserChangesMessage:
+      "Quieres guardar los cambios realizados en la gestión de usuarios?",
+    userChangesSaved: "Usuarios actualizados.",
+    userChangesSavedMessage:
+      "Los cambios de acceso y estado se guardaron correctamente.",
     permissionRequired:
       "Tu cuenta todavía no tiene activo el permiso para crear torneos.",
     navigation: "Navegación principal",
@@ -166,6 +172,12 @@ const translations = {
     ok: "OK",
     userManagement: "User management",
     noUsers: "No users to display.",
+    confirmUserChangesTitle: "Confirm user changes",
+    confirmUserChangesMessage:
+      "Do you want to save the changes made to user access?",
+    userChangesSaved: "Users updated.",
+    userChangesSavedMessage:
+      "The access and account status changes were saved successfully.",
     permissionRequired:
       "Your account does not currently have permission to create tournaments.",
     navigation: "Main navigation",
