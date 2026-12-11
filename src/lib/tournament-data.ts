@@ -5,6 +5,7 @@ import type {
   GroupEntry, MatchPeriod, MatchWithTeams, Participant, Prize, Sport, StandingRow, Team,
   TeamWithParticipants, Tournament, TournamentBracket, TournamentGroup, TournamentOverview,
 } from "@/types/database";
+import { getTournamentStatus } from "@/lib/tournament-lifecycle";
 
 function idsFromJson(value: Team["participant_ids"]): string[] {
   if (!Array.isArray(value)) return [];
@@ -33,7 +34,7 @@ export async function fetchTeams(tournamentId: string): Promise<TeamWithParticip
 export async function fetchTournamentBundle(tournamentId: string): Promise<TournamentOverview> {
   const supabase = getSupabase();
   const { data: tournament, error } = await supabase.from("tournaments").select(
-    "id,user_id,sport_id,name,teams_count,min_players_per_team,max_players_per_team,periods_count,target_points,min_point_diff,period_duration_minutes,has_group_stage,groups_count,qualifiers_per_group,grace_period_hours,status,created_at,updated_at",
+    "id,user_id,sport_id,name,teams_count,min_players_per_team,max_players_per_team,periods_count,target_points,min_point_diff,period_duration_minutes,has_group_stage,groups_count,qualifiers_per_group,tournament_date,grace_period_hours,status,created_at,updated_at",
   ).eq("id", tournamentId).maybeSingle();
   if (error) throw error;
   if (!tournament) throw new Error("NOT_FOUND");
@@ -47,7 +48,7 @@ export async function fetchTournamentBundle(tournamentId: string): Promise<Tourn
   ]);
   for (const result of [sportResult, bracketResult, prizeResult, groupsResult]) if (result.error) throw result.error;
   return {
-    ...row, sport: sportResult.data as Sport, brackets: (bracketResult.data ?? []) as TournamentBracket[],
+    ...row, status: getTournamentStatus(row.tournament_date), sport: sportResult.data as Sport, brackets: (bracketResult.data ?? []) as TournamentBracket[],
     prizes: (prizeResult.data ?? []) as Prize[], groups: (groupsResult.data ?? []) as TournamentGroup[], teams,
   };
 }

@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { ArrowLeft, LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
+import SaveConfirmationDialog, {
+  type SaveDialogStage,
+} from "@/components/SaveConfirmationDialog";
 
 type ProfileUser = {
   id: string;
@@ -19,8 +22,9 @@ type ProfileUser = {
 type ManagedUser = ProfileUser;
 type UserAccessField = "can_create_tournaments" | "is_active";
 type SaveDialog = {
-  stage: "confirm" | "success";
+  stage: SaveDialogStage;
   target: "profile" | "users";
+  errorMessage?: string;
 };
 
 export default function ProfilePage() {
@@ -38,8 +42,6 @@ export default function ProfilePage() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [saveDialog, setSaveDialog] = useState<SaveDialog | null>(null);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const saveConfirmationRef = useRef<HTMLDialogElement>(null);
   const hasProfileChanges =
     profile !== null &&
     (names.trim() !== profile.names ||
@@ -57,8 +59,6 @@ export default function ProfilePage() {
     );
   });
   const dialogSaving = saveDialog?.target === "users" ? savingUsers : saving;
-  const dialogIsSuccess = saveDialog?.stage === "success";
-
   useEffect(() => {
     let active = true;
 
@@ -117,16 +117,6 @@ export default function ProfilePage() {
     };
   }, [router]);
 
-  useEffect(() => {
-    if (
-      saveDialog &&
-      saveConfirmationRef.current &&
-      !saveConfirmationRef.current.open
-    ) {
-      saveConfirmationRef.current.showModal();
-    }
-  }, [saveDialog]);
-
   function requestSaveConfirmation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!hasProfileChanges || saving) return;
@@ -134,9 +124,6 @@ export default function ProfilePage() {
   }
 
   function closeSaveDialog() {
-    if (saveConfirmationRef.current?.open) {
-      saveConfirmationRef.current.close();
-    }
     setSaveDialog(null);
   }
 
@@ -144,7 +131,6 @@ export default function ProfilePage() {
     if (!hasProfileChanges || saving || saveDialog?.target !== "profile") return;
     setSaving(true);
     setError("");
-    setNotice("");
     try {
       const response = await fetch("/api/profile", {
         method: "PATCH",
@@ -180,11 +166,14 @@ export default function ProfilePage() {
             : user,
         ),
       );
-      setNotice(t("profileSaved"));
       setSaveDialog({ stage: "success", target: "profile" });
     } catch (reason) {
-      closeSaveDialog();
-      setError(reason instanceof Error ? reason.message : String(reason));
+      setSaveDialog({
+        stage: "error",
+        target: "profile",
+        errorMessage:
+          reason instanceof Error ? reason.message : String(reason),
+      });
     } finally {
       setSaving(false);
     }
@@ -205,7 +194,6 @@ export default function ProfilePage() {
   function requestUserSaveConfirmation() {
     if (!hasUserChanges || savingUsers) return;
     setError("");
-    setNotice("");
     setSaveDialog({ stage: "confirm", target: "users" });
   }
 
@@ -213,7 +201,6 @@ export default function ProfilePage() {
     if (!hasUserChanges || savingUsers || saveDialog?.target !== "users") return;
     setSavingUsers(true);
     setError("");
-    setNotice("");
     try {
       const changedUsers = pendingUsers.filter((pendingUser) => {
         const currentUser = users.find((user) => user.id === pendingUser.id);
@@ -269,8 +256,12 @@ export default function ProfilePage() {
 
       setSaveDialog({ stage: "success", target: "users" });
     } catch (reason) {
-      closeSaveDialog();
-      setError(reason instanceof Error ? reason.message : String(reason));
+      setSaveDialog({
+        stage: "error",
+        target: "users",
+        errorMessage:
+          reason instanceof Error ? reason.message : String(reason),
+      });
     } finally {
       setSavingUsers(false);
     }
@@ -476,87 +467,50 @@ export default function ProfilePage() {
       )}
 
       {saveDialog && (
-        <dialog
-          ref={saveConfirmationRef}
-          className="save-confirmation"
-          role="alertdialog"
-          aria-labelledby="profile-save-dialog-title"
-          aria-describedby="profile-save-dialog-description"
-          onCancel={(event) => {
-            if (dialogIsSuccess || dialogSaving) event.preventDefault();
-            else closeSaveDialog();
-          }}
-          onClick={(event) => {
-            if (
-              saveDialog.stage === "confirm" &&
-              !dialogSaving &&
-              event.target === event.currentTarget
-            ) {
-              closeSaveDialog();
+        <SaveConfirmationDialog
+          open
+          stage={saveDialog.stage}
+          title={
+            saveDialog.stage === "error"
+              ? t("saveErrorTitle")
+              : t(
+                  saveDialog.target === "users"
+                    ? saveDialog.stage === "success"
+                      ? "userChangesSaved"
+                      : "confirmUserChangesTitle"
+                    : saveDialog.stage === "success"
+                      ? "profileSaved"
+                      : "confirmSaveTitle",
+                )
+          }
+          description={
+            saveDialog.stage === "error"
+              ? saveDialog.errorMessage || t("saveErrorMessage")
+              : t(
+                  saveDialog.target === "users"
+                    ? saveDialog.stage === "success"
+                      ? "userChangesSavedMessage"
+                      : "confirmUserChangesMessage"
+                    : saveDialog.stage === "success"
+                      ? "profileUpdateSuccess"
+                      : "confirmSaveProfile",
+                )
+          }
+          saving={dialogSaving}
+          confirmLabel={t("confirm")}
+          cancelLabel={t("cancel")}
+          closeLabel={t("ok")}
+          savingLabel={t("loading")}
+          onCancel={closeSaveDialog}
+          onClose={closeSaveDialog}
+          onConfirm={() => {
+            if (saveDialog.target === "users") {
+              void saveUserChanges();
+            } else {
+              void saveProfile();
             }
           }}
-        >
-          <h2 id="profile-save-dialog-title">
-            {t(
-              saveDialog.target === "users"
-                ? dialogIsSuccess
-                  ? "userChangesSaved"
-                  : "confirmUserChangesTitle"
-                : dialogIsSuccess
-                  ? "profileSaved"
-                  : "confirmSaveTitle",
-            )}
-          </h2>
-          <p id="profile-save-dialog-description">
-            {t(
-              saveDialog.target === "users"
-                ? dialogIsSuccess
-                  ? "userChangesSavedMessage"
-                  : "confirmUserChangesMessage"
-                : dialogIsSuccess
-                  ? "profileUpdateSuccess"
-                  : "confirmSaveProfile",
-            )}
-          </p>
-          <div className="save-confirmation-actions">
-            {dialogIsSuccess ? (
-              <button
-                className="button"
-                type="button"
-                onClick={closeSaveDialog}
-                autoFocus
-              >
-                {t("ok")}
-              </button>
-            ) : (
-              <>
-                <button
-                  className="button button-outline"
-                  type="button"
-                  onClick={closeSaveDialog}
-                  disabled={dialogSaving}
-                  autoFocus
-                >
-                  {t("cancel")}
-                </button>
-                <button
-                  className="button"
-                  type="button"
-                  onClick={() => {
-                    if (saveDialog.target === "users") {
-                      void saveUserChanges();
-                    } else {
-                      void saveProfile();
-                    }
-                  }}
-                  disabled={dialogSaving}
-                >
-                  {dialogSaving ? t("loading") : t("confirm")}
-                </button>
-              </>
-            )}
-          </div>
-        </dialog>
+        />
       )}
     </main>
   );

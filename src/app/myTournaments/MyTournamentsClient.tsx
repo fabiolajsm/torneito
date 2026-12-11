@@ -7,6 +7,10 @@ import { useRouter } from "next/navigation";
 import StatusBadge from "@/components/StatusBadge";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useI18n } from "@/lib/i18n";
+import {
+  formatTournamentDate,
+  getTournamentStatus,
+} from "@/lib/tournament-lifecycle";
 import type { Tournament } from "@/types/database";
 
 type AdminProfile = {
@@ -63,7 +67,13 @@ export default function MyTournamentsClient({
         ascending: false,
       });
       if (queryError) setError(queryError.message);
-      else setTournaments((data ?? []) as Tournament[]);
+      else
+        setTournaments(
+          ((data ?? []) as Tournament[]).map((tournament) => ({
+            ...tournament,
+            status: getTournamentStatus(tournament.tournament_date),
+          })),
+        );
     }
     void load();
   }, [router, t]);
@@ -103,7 +113,7 @@ export default function MyTournamentsClient({
             >
               <div>
                 <span className="eyebrow">
-                  {new Date(tournament.created_at).toLocaleDateString()}
+                  {formatTournamentDate(tournament.tournament_date)}
                 </span>
                 <h2>{tournament.name}</h2>
                 <p>

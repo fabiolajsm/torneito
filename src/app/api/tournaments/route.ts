@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getAuthSession } from "@/lib/auth-session";
 import { getActiveAuthUser } from "@/lib/auth-user";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { isValidTournamentDate } from "@/lib/tournament-lifecycle";
 
 export async function POST(request: Request) {
   try {
@@ -31,6 +32,9 @@ export async function POST(request: Request) {
       sport_id?: unknown;
       teams_count?: unknown;
       has_group_stage?: unknown;
+      groups_count?: unknown;
+      qualifiers_per_group?: unknown;
+      tournament_date?: unknown;
     } | null;
     try {
       body = await request.json();
@@ -55,10 +59,28 @@ export async function POST(request: Request) {
       !Number.isInteger(body.teams_count) ||
       body.teams_count < 2 ||
       body.teams_count > 128 ||
-      typeof body.has_group_stage !== "boolean"
+      typeof body.has_group_stage !== "boolean" ||
+      !isValidTournamentDate(body.tournament_date)
     ) {
       return NextResponse.json(
         { error: "Revisá los datos del torneo." },
+        { status: 400 },
+      );
+    }
+
+    if (
+      body.has_group_stage &&
+      (typeof body.groups_count !== "number" ||
+        !Number.isInteger(body.groups_count) ||
+        body.groups_count < 2 ||
+        body.groups_count > body.teams_count ||
+        typeof body.qualifiers_per_group !== "number" ||
+        !Number.isInteger(body.qualifiers_per_group) ||
+        body.qualifiers_per_group < 1 ||
+        body.qualifiers_per_group > body.teams_count)
+    ) {
+      return NextResponse.json(
+        { error: "Revisá la cantidad de grupos y clasificados." },
         { status: 400 },
       );
     }
@@ -81,6 +103,10 @@ export async function POST(request: Request) {
     }
 
     const hasGroupStage = body.has_group_stage;
+    const groupsCount = hasGroupStage ? Number(body.groups_count) : 0;
+    const qualifiersPerGroup = hasGroupStage
+      ? Number(body.qualifiers_per_group)
+      : 0;
     const { data: tournament, error: insertError } = await supabase
       .from("tournaments")
       .insert({
@@ -95,10 +121,9 @@ export async function POST(request: Request) {
         min_point_diff: details.min_point_diff,
         period_duration_minutes: details.period_duration_minutes,
         has_group_stage: hasGroupStage,
-        groups_count: hasGroupStage
-          ? Math.max(2, Math.ceil(body.teams_count / 4))
-          : 0,
-        qualifiers_per_group: hasGroupStage ? 2 : 0,
+        groups_count: groupsCount,
+        qualifiers_per_group: qualifiersPerGroup,
+        tournament_date: body.tournament_date,
         referee_pin: String(randomInt(0, 1_000_000)).padStart(6, "0"),
         status: "draft",
       })
@@ -108,6 +133,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ tournament }, { status: 201 });
   } catch (error) {
+    console.error("Error al crear el torneo:", error);
     return NextResponse.json(
       {
         error:

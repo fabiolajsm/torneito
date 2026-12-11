@@ -53,6 +53,7 @@ export interface Tournament {
   has_group_stage: boolean;
   groups_count: number;
   qualifiers_per_group: number;
+  tournament_date: string;
   referee_pin: string;
   grace_period_hours: number;
   status: TournamentStatus;

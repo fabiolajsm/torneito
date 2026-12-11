@@ -10,6 +10,7 @@ import MatchCard from "@/components/MatchCard";
 import StatusBadge from "@/components/StatusBadge";
 import TeamDisplay from "@/components/TeamDisplay";
 import { useI18n } from "@/lib/i18n";
+import { formatTournamentDate } from "@/lib/tournament-lifecycle";
 import { fetchMatches, fetchStandings, fetchTournamentBundle } from "@/lib/tournament-data";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import type { MatchWithTeams, StandingRow, TournamentOverview } from "@/types/database";
@@ -61,7 +62,7 @@ export default function TournamentPage() {
     <Link href="/" className="back-link"><ArrowLeft size={16} />{t("back")}</Link>
     <section className="tournament-cover"><div className="cover-top"><span className="eyebrow">{tournament.sport.name}</span><StatusBadge status={tournament.status} /></div>
       <h1>{tournament.name}</h1><p>{t("heroSubtitle")}</p>
-      <div className="cover-facts"><span><Users size={16} />{tournament.teams_count} {t("teamUnit")}</span><span><CalendarDays size={16} />{tournament.periods_count} {t("periodUnit")}</span></div>
+      <div className="cover-facts"><span><Users size={16} />{tournament.teams_count} {t("teamUnit")}</span><span><CalendarDays size={16} />{formatTournamentDate(tournament.tournament_date)}</span><span>{tournament.periods_count} {t("periodUnit")}</span></div>
     </section>
     {draft ? <div className="draft-callout"><span className="draft-sparkle">✳</span><div><strong>{t("upcomingHeadline")}</strong><p>{t("upcomingBody")}</p></div></div> :
       <DynamicPhaseNav tournamentId={tournament.id} hasGroupStage={tournament.has_group_stage} brackets={tournament.brackets} active={phaseKey} />}
