@@ -30,6 +30,7 @@ export default function ProfilePage() {
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [pendingUsers, setPendingUsers] = useState<ManagedUser[]>([]);
   const [names, setNames] = useState("");
+  const [email, setEmail] = useState("");
   const [academyName, setAcademyName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -42,6 +43,7 @@ export default function ProfilePage() {
   const hasProfileChanges =
     profile !== null &&
     (names.trim() !== profile.names ||
+      email.trim().toLowerCase() !== profile.email.toLowerCase() ||
       academyName.trim() !== (profile.academy_name ?? ""));
   const hasUserChanges = users.some((user) => {
     const pendingUser = pendingUsers.find(
@@ -49,7 +51,8 @@ export default function ProfilePage() {
     );
     return (
       pendingUser !== undefined &&
-      (pendingUser.can_create_tournaments !== user.can_create_tournaments ||
+      (pendingUser.email !== user.email ||
+        pendingUser.can_create_tournaments !== user.can_create_tournaments ||
         pendingUser.is_active !== user.is_active)
     );
   });
@@ -77,6 +80,7 @@ export default function ProfilePage() {
         if (!active) return;
         setProfile(result.user);
         setNames(result.user.names);
+        setEmail(result.user.email);
         setAcademyName(result.user.academy_name ?? "");
 
         if (result.user.role === "SUPERADMIN") {
@@ -145,7 +149,7 @@ export default function ProfilePage() {
       const response = await fetch("/api/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ names, academy_name: academyName }),
+        body: JSON.stringify({ names, email, academy_name: academyName }),
       });
       const result = (await response.json()) as {
         error?: string;
@@ -154,9 +158,28 @@ export default function ProfilePage() {
       if (!response.ok || !result.user) {
         throw new Error(result.error || "No se pudo actualizar el perfil.");
       }
-      setProfile(result.user);
-      setNames(result.user.names);
-      setAcademyName(result.user.academy_name ?? "");
+      const updatedUser = result.user;
+      setProfile(updatedUser);
+      setNames(updatedUser.names);
+      setEmail(updatedUser.email);
+      setAcademyName(updatedUser.academy_name ?? "");
+      setUsers((currentUsers) =>
+        currentUsers.map((user) =>
+          user.id === updatedUser.id ? updatedUser : user,
+        ),
+      );
+      setPendingUsers((currentUsers) =>
+        currentUsers.map((user) =>
+          user.id === updatedUser.id
+            ? {
+                ...user,
+                names: updatedUser.names,
+                email: updatedUser.email,
+                academy_name: updatedUser.academy_name,
+              }
+            : user,
+        ),
+      );
       setNotice(t("profileSaved"));
       setSaveDialog({ stage: "success", target: "profile" });
     } catch (reason) {
@@ -196,18 +219,23 @@ export default function ProfilePage() {
         const currentUser = users.find((user) => user.id === pendingUser.id);
         return (
           currentUser !== undefined &&
-          (pendingUser.can_create_tournaments !==
-            currentUser.can_create_tournaments ||
+          (pendingUser.email !== currentUser.email ||
+            pendingUser.can_create_tournaments !==
+              currentUser.can_create_tournaments ||
             pendingUser.is_active !== currentUser.is_active)
         );
       });
 
       for (const pendingUser of changedUsers) {
+        const currentUser = users.find((user) => user.id === pendingUser.id);
         const response = await fetch("/api/admin/users", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             id: pendingUser.id,
+            ...(currentUser?.email !== pendingUser.email
+              ? { email: pendingUser.email }
+              : {}),
             can_create_tournaments: pendingUser.can_create_tournaments,
             is_active: pendingUser.is_active,
           }),
@@ -231,6 +259,12 @@ export default function ProfilePage() {
             user.id === updatedUser.id ? updatedUser : user,
           ),
         );
+        if (updatedUser.id === profile?.id) {
+          setProfile(updatedUser);
+          setNames(updatedUser.names);
+          setEmail(updatedUser.email);
+          setAcademyName(updatedUser.academy_name ?? "");
+        }
       }
 
       setSaveDialog({ stage: "success", target: "users" });
@@ -323,6 +357,16 @@ export default function ProfilePage() {
                 />
               </label>
               <label>
+                {t("email")}
+                <input
+                  type="email"
+                  required
+                  maxLength={320}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </label>
+              <label>
                 {t("academy")}
                 <input
                   maxLength={120}
@@ -355,7 +399,30 @@ export default function ProfilePage() {
                       <article className="user-management-item" key={user.id}>
                         <div className="user-management-identity">
                           <strong>{user.names}</strong>
-                          <span>{user.email}</span>
+                          <div className="stack-form">
+                            <label>
+                              {t("email")}
+                              <input
+                                type="email"
+                                required
+                                maxLength={320}
+                                value={pendingUser.email}
+                                disabled={savingUsers}
+                                onChange={(event) =>
+                                  setPendingUsers((currentUsers) =>
+                                    currentUsers.map((candidate) =>
+                                      candidate.id === user.id
+                                        ? {
+                                            ...candidate,
+                                            email: event.target.value,
+                                          }
+                                        : candidate,
+                                    ),
+                                  )
+                                }
+                              />
+                            </label>
+                          </div>
                           <small>{user.role}</small>
                         </div>
                         <div className="user-management-controls">

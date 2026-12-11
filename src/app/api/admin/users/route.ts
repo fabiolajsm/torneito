@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import type { ActiveAuthUser } from "@/lib/auth-user";
 import { getActiveAuthUser } from "@/lib/auth-user";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import {
+  duplicateUserEmailMessage,
+  isDuplicateUserEmailError,
+  prepareUserEmailUpdate,
+} from "@/lib/user-email";
 
 const userFields =
   "id, email, names, academy_name, role, is_active, can_create_tournaments";
@@ -70,6 +75,7 @@ export async function PATCH(request: Request) {
 
     let body: {
       id?: unknown;
+      email?: unknown;
       can_create_tournaments?: unknown;
       is_active?: unknown;
     } | null;
@@ -90,7 +96,8 @@ export async function PATCH(request: Request) {
       (body.can_create_tournaments !== undefined &&
         typeof body.can_create_tournaments !== "boolean") ||
       (body.is_active !== undefined && typeof body.is_active !== "boolean") ||
-      (body.can_create_tournaments === undefined &&
+      (body.email === undefined &&
+        body.can_create_tournaments === undefined &&
         body.is_active === undefined)
     ) {
       return NextResponse.json(
@@ -99,11 +106,29 @@ export async function PATCH(request: Request) {
       );
     }
 
+    const userId = body.id.trim();
+    const supabase = getSupabaseAdmin();
+    const emailUpdate = await prepareUserEmailUpdate(
+      supabase,
+      body.email,
+      userId,
+    );
+    if ("error" in emailUpdate) {
+      return NextResponse.json(
+        { error: emailUpdate.error },
+        { status: emailUpdate.status },
+      );
+    }
+
     const updates: {
+      email?: string;
       can_create_tournaments?: boolean;
       is_active?: boolean;
       updated_at: string;
     } = { updated_at: new Date().toISOString() };
+    if (emailUpdate.email !== undefined) {
+      updates.email = emailUpdate.email;
+    }
     if (typeof body.can_create_tournaments === "boolean") {
       updates.can_create_tournaments = body.can_create_tournaments;
     }
@@ -111,7 +136,7 @@ export async function PATCH(request: Request) {
       updates.is_active = body.is_active;
     }
     if (
-      body.id.trim() === authorization.user.id &&
+      userId === authorization.user.id &&
       updates.is_active === false
     ) {
       return NextResponse.json(
@@ -120,16 +145,24 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const supabase = getSupabaseAdmin();
     const { data: user, error } = await supabase
       .from("users")
       .update(updates)
-      .eq("id", body.id.trim())
+      .eq("id", userId)
       .select(userFields)
       .maybeSingle();
+    if (isDuplicateUserEmailError(error)) {
+      return NextResponse.json(
+        { error: duplicateUserEmailMessage },
+        { status: 409 },
+      );
+    }
     if (error) throw error;
     if (!user) {
-      return NextResponse.json({ error: "Usuario no encontrado." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Usuario no encontrado." },
+        { status: 404 },
+      );
     }
 
     return NextResponse.json({

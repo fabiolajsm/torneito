@@ -1609,7 +1609,7 @@ p {
     grid-template-areas:
       "brand tools"
       "nav nav";
-    row-gap: 8px;
+    row-gap: 10px;
     padding-block: 10px;
   }
 
