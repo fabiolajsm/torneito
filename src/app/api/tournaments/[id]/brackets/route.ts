@@ -136,3 +136,57 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 }
+
+export async function DELETE(request: Request, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const authorization = await authorizeTournamentManagement(id);
+    if ("response" in authorization) return authorization.response;
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Solicitud inválida." },
+        { status: 400 },
+      );
+    }
+    if (
+      !isJsonObject(body) ||
+      typeof body.bracket_id !== "string" ||
+      !uuidPattern.test(body.bracket_id)
+    ) {
+      return NextResponse.json(
+        { error: "Revisá la fase que querés eliminar." },
+        { status: 400 },
+      );
+    }
+
+    const { data: bracket, error } = await authorization.supabase
+      .from("tournament_brackets")
+      .delete()
+      .eq("id", body.bracket_id)
+      .eq("tournament_id", id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!bracket) {
+      return NextResponse.json(
+        { error: "No se encontró la fase de este torneo." },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({ deleted: true });
+  } catch (error) {
+    console.error("Error al eliminar la fase:", error);
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error ? error.message : "No se pudo eliminar la fase.",
+      },
+      { status: 500 },
+    );
+  }
+}

@@ -105,6 +105,13 @@ create table public.participants (
   contact varchar null
 );
 
+create table public.tournament_participants (
+  tournament_id uuid not null references public.tournaments(id) on delete cascade,
+  participant_id uuid not null references public.participants(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (tournament_id, participant_id)
+);
+
 create table public.groups (
   id uuid primary key default gen_random_uuid(),
   tournament_id uuid not null references public.tournaments(id) on delete cascade,
@@ -192,6 +199,7 @@ alter table public.tournament_brackets enable row level security;
 alter table public.prizes enable row level security;
 alter table public.teams enable row level security;
 alter table public.participants enable row level security;
+alter table public.tournament_participants enable row level security;
 alter table public.groups enable row level security;
 alter table public.group_entries enable row level security;
 alter table public.matches enable row level security;
@@ -230,6 +238,14 @@ create policy "Authenticated can manage participants" on public.participants for
   using (auth.uid() is not null) with check (auth.uid() is not null);
 revoke select on public.participants from public, anon, authenticated;
 grant select (id, full_name) on public.participants to anon, authenticated;
+create policy "Owners manage tournament participants" on public.tournament_participants for all
+  using (
+    exists (select 1 from public.tournaments t
+      where t.id = tournament_id and t.user_id = auth.uid())
+  ) with check (
+    exists (select 1 from public.tournaments t
+      where t.id = tournament_id and t.user_id = auth.uid())
+  );
 create policy "Public can read groups" on public.groups for select using (true);
 create policy "Owners manage groups" on public.groups for all using (
   exists (select 1 from public.tournaments t where t.id = tournament_id and t.user_id = auth.uid())

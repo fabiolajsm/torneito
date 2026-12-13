@@ -647,7 +647,6 @@ p {
 }
 
 .tournament-cover h1 {
-  margin: 26px 0 8px;
   font: 800 38px Manrope, sans-serif;
   letter-spacing: -1.7px;
 }
@@ -933,6 +932,30 @@ p {
   margin: 0;
   text-align: right;
   font-weight: 600;
+}
+
+.prize-phase-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 15px;
+}
+
+.prize-phase-group {
+  display: grid;
+  gap: 8px;
+}
+
+.prize-phase-group h3 {
+  margin: 0;
+  font-size: 13px;
+}
+
+.prize-phase-group .prize-list {
+  margin-top: 0;
+}
+
+.prize-phase-group .empty-inline {
+  padding: 10px 12px;
 }
 
 .prize-list {
@@ -1464,6 +1487,210 @@ p {
   margin-top: 16px;
 }
 
+.registered-team-actions,
+.registration-team-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.registered-team-actions .text-button {
+  white-space: nowrap;
+}
+
+.registration-team-editor {
+  grid-column: 1 / -1;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.registration-team-editor h3 {
+  margin: 0;
+  font: 700 14px Manrope, sans-serif;
+}
+
+.registration-person-form {
+  margin-top: 16px;
+}
+
+.registration-group-form,
+.registration-draft-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px solid var(--line);
+}
+
+.registration-group-form h3,
+.registration-draft-list h3 {
+  margin: 0;
+  font: 700 14px Manrope, sans-serif;
+}
+
+.registration-people-list {
+  display: grid;
+  gap: 7px;
+}
+
+.registration-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.registration-person input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+}
+
+.registration-person label {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.registration-person small,
+.registration-draft-team span {
+  color: var(--muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.registration-delete-person {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.registration-team-name {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.registration-team-name input {
+  width: 100%;
+  height: 42px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--surface);
+  font: inherit;
+}
+
+.registration-draft-team {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.registration-draft-team>div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.registration-save-button {
+  justify-self: start;
+}
+
+.phase-prize-form {
+  display: grid;
+  gap: 12px;
+}
+
+.phase-prize-card {
+  min-width: 0;
+  display: grid;
+  gap: 13px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.phase-prize-card legend {
+  padding: 0 5px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.phase-prize-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(110px, .7fr);
+  gap: 9px;
+}
+
+.phase-prize-fields label,
+.phase-award-row label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.phase-prize-fields input,
+.phase-award-row input {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 12px;
+}
+
+.phase-awards {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.phase-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.phase-award-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(64px, .45fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.phase-prize-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
 .fixture-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1775,6 +2002,11 @@ p {
 
   .participant-fields {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .phase-prize-fields,
+  .phase-award-row {
+    grid-template-columns: 1fr;
   }
 
   .participant-fields label:first-child {

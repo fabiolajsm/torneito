@@ -32,7 +32,8 @@ const translations = {
     profileUpdateSuccess: "Los cambios se guardaron correctamente.",
     confirmSaveTitle: "Confirmar cambios",
     confirmSaveProfile: "¿Querés guardar los cambios de tu perfil?",
-    confirmTournamentDetails: "¿Querés guardar los cambios de los datos del torneo?",
+    confirmTournamentDetails:
+      "¿Querés guardar los cambios de los datos del torneo?",
     confirmGameRules: "¿Querés guardar los cambios de las reglas del juego?",
     tournamentDetailsSaved: "Los datos del torneo se guardaron correctamente.",
     gameRulesSaved: "Las reglas del juego se guardaron correctamente.",
@@ -89,7 +90,8 @@ const translations = {
     lightTheme: "Cambiar a tema claro",
     darkTheme: "Cambiar a tema oscuro",
     referee: "Árbitro",
-    refereePinDescription: "Compartí este PIN solo con el árbitro. Con él podrá completar los partidos y cargar los resultados.",
+    refereePinDescription:
+      "Compartí este PIN solo con el árbitro. Con él podrá completar los partidos y cargar los resultados.",
     submit: "Guardar",
     name: "Nombre",
     email: "Correo",
@@ -100,8 +102,7 @@ const translations = {
     tournamentDate: "Fecha del torneo",
     createTournament: "Crear torneo",
     noMatches: "Todavía no hay partidos.",
-    heroSubtitle:
-      "Beach vóley, vóley y fútbol. Organizá, jugá y viví cada punto.",
+
     catalogHeading: "ENCUENTRA",
     catalogHeadingTitle: "Torneos",
     teamUnit: "equipos",
@@ -109,7 +110,7 @@ const translations = {
     groupCountLabel: "Cantidad de grupos",
     qualifiersPerGroup: "Clasifican por grupo",
     directElimination: "Eliminación directa",
-    periodUnit: "períodos",
+    periodUnit: "sets/periodos",
     matchCount: "partidos",
     rulesFormat: "Formato del torneo",
     formatLabel: "Formato",
@@ -122,7 +123,7 @@ const translations = {
     upcomingHeadline: "El torneo está por comenzar",
     upcomingBody:
       "Las fases y partidos se habilitarán cuando el torneo esté activo.",
-    registrations: "Inscripciones",
+    registrations: "Inscriptos",
     teamRegistrations: "Equipos inscriptos",
     noRegistrations: "Las inscripciones aparecerán aquí.",
     prizesSoon: "Premios por anunciar.",
@@ -237,7 +238,8 @@ const translations = {
     lightTheme: "Switch to light theme",
     darkTheme: "Switch to dark theme",
     referee: "Referee",
-    refereePinDescription: "Share this PIN only with the referee. With it, they will be able to complete matches and submit results.",
+    refereePinDescription:
+      "Share this PIN only with the referee. With it, they will be able to complete matches and submit results.",
     submit: "Save",
     name: "Name",
     email: "Email",
@@ -248,8 +250,6 @@ const translations = {
     tournamentDate: "Tournament date",
     createTournament: "Create tournament",
     noMatches: "No matches yet.",
-    heroSubtitle:
-      "Beach volleyball, volleyball and football. Organize, play and enjoy every point.",
     catalogHeading: "FIND",
     catalogHeadingTitle: "Tournaments",
     teamUnit: "teams",
@@ -257,7 +257,7 @@ const translations = {
     groupCountLabel: "Number of groups",
     qualifiersPerGroup: "Qualifiers per group",
     directElimination: "Single elimination",
-    periodUnit: "periods",
+    periodUnit: "sets/periods",
     matchCount: "matches",
     rulesFormat: "Tournament format",
     formatLabel: "Format",

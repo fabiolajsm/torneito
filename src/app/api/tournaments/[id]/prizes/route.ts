@@ -45,7 +45,16 @@ export async function POST(request: Request, context: RouteContext) {
       !uuidPattern.test(body.bracket_id) ||
       typeof body.title !== "string" ||
       !body.title.trim() ||
-      body.title.trim().length > 120
+      body.title.trim().length > 120 ||
+      (body.description !== undefined &&
+        body.description !== null &&
+        typeof body.description !== "string") ||
+      (typeof body.description === "string" &&
+        body.description.length > 2000) ||
+      (body.rank_position !== undefined &&
+        (typeof body.rank_position !== "number" ||
+          !Number.isInteger(body.rank_position) ||
+          body.rank_position < 1))
     ) {
       return NextResponse.json(
         { error: "Revisá los datos del premio." },
@@ -80,9 +89,17 @@ export async function POST(request: Request, context: RouteContext) {
       .insert({
         tournament_id: id,
         bracket_id: body.bracket_id,
-        rank_position: lastPrize ? lastPrize.rank_position + 1 : 1,
+        rank_position:
+          typeof body.rank_position === "number"
+            ? body.rank_position
+            : lastPrize
+              ? lastPrize.rank_position + 1
+              : 1,
         title: body.title.trim(),
-        description: null,
+        description:
+          typeof body.description === "string"
+            ? body.description.trim() || null
+            : null,
       })
       .select("*")
       .single();
@@ -168,6 +185,60 @@ export async function PATCH(request: Request, context: RouteContext) {
           error instanceof Error
             ? error.message
             : "No se pudo actualizar el premio.",
+      },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(request: Request, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const authorization = await authorizeTournamentManagement(id);
+    if ("response" in authorization) return authorization.response;
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Solicitud inválida." },
+        { status: 400 },
+      );
+    }
+    if (
+      !isJsonObject(body) ||
+      typeof body.prize_id !== "string" ||
+      !uuidPattern.test(body.prize_id)
+    ) {
+      return NextResponse.json(
+        { error: "Revisá el premio que querés quitar." },
+        { status: 400 },
+      );
+    }
+
+    const { data: prize, error } = await authorization.supabase
+      .from("prizes")
+      .delete()
+      .eq("id", body.prize_id)
+      .eq("tournament_id", id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw error;
+    if (!prize) {
+      return NextResponse.json(
+        { error: "No se encontró el premio de este torneo." },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({ deleted: true });
+  } catch (error) {
+    console.error("Error al quitar el premio:", error);
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error ? error.message : "No se pudo quitar el premio.",
       },
       { status: 500 },
     );
