@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { authorizeTournamentManagement } from "@/lib/tournament-admin-auth";
+import {
+  authorizeTournamentManagement,
+  isJsonObject,
+} from "@/lib/tournament-admin-auth";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -14,12 +17,28 @@ function groupCode(index: number) {
   return code;
 }
 
-export async function POST(_request: Request, context: RouteContext) {
+export async function POST(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const authorization = await authorizeTournamentManagement(id);
     if ("response" in authorization) return authorization.response;
     const { tournament, supabase } = authorization;
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "Solicitud inválida." },
+        { status: 400 },
+      );
+    }
+    if (!isJsonObject(body)) {
+      return NextResponse.json(
+        { error: "Revisá los datos enviados." },
+        { status: 400 },
+      );
+    }
 
     if (
       !tournament.has_group_stage ||
@@ -29,6 +48,26 @@ export async function POST(_request: Request, context: RouteContext) {
       return NextResponse.json(
         { error: "Configurá una fase de grupos antes de asignar equipos." },
         { status: 400 },
+      );
+    }
+
+    let groupNames: string[] = [];
+    if (body.group_names !== undefined) {
+      if (
+        !Array.isArray(body.group_names) ||
+        body.group_names.length !== tournament.groups_count ||
+        !body.group_names.every(
+          (name): name is string =>
+            typeof name === "string" && name.trim().length <= 120,
+        )
+      ) {
+        return NextResponse.json(
+          { error: "Revisá los nombres de los grupos." },
+          { status: 400 },
+        );
+      }
+      groupNames = body.group_names.map(
+        (name, index) => name.trim() || `Grupo ${groupCode(index)}`,
       );
     }
 
@@ -60,7 +99,7 @@ export async function POST(_request: Request, context: RouteContext) {
         const code = groupCode(index);
         return {
           tournament_id: id,
-          name: `Grupo ${code}`,
+          name: groupNames[index] || `Grupo ${code}`,
           code,
         };
       },

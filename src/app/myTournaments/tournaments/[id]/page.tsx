@@ -16,6 +16,32 @@ import { requestTournamentApi } from "../../api";
 import { TournamentSaveDialog } from "../../types";
 import SaveConfirmationDialog from "@/components/SaveConfirmationDialog";
 
+function groupCode(index: number) {
+  let value = index + 1;
+  let code = "";
+  while (value > 0) {
+    value--;
+    code = String.fromCharCode(65 + (value % 26)) + code;
+    value = Math.floor(value / 26);
+  }
+  return code;
+}
+
+function groupNamesForCount(count: number, names: string[] = []) {
+  const safeCount = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  return Array.from(
+    { length: safeCount },
+    (_, index) => names[index] ?? `Grupo ${groupCode(index)}`,
+  );
+}
+
+function normalizedGroupNames(count: number, names: string[]) {
+  return groupNamesForCount(
+    count,
+    names.map((name, index) => name.trim() || `Grupo ${groupCode(index)}`),
+  );
+}
+
 export default function TournamentAdminDetailPage() {
   const { t } = useI18n();
   const { id } = useParams<{ id: string }>();
@@ -28,6 +54,7 @@ export default function TournamentAdminDetailPage() {
   const [refereePin, setRefereePin] = useState("");
   const [includeGroupStage, setIncludeGroupStage] = useState(false);
   const [groupsCount, setGroupsCount] = useState(2);
+  const [groupNames, setGroupNames] = useState<string[]>([]);
   const [qualifiersPerGroup, setQualifiersPerGroup] = useState(2);
   const [hasDetailsChanges, setHasDetailsChanges] = useState(false);
   const [hasGameRuleChanges, setHasGameRuleChanges] = useState(false);
@@ -65,8 +92,15 @@ export default function TournamentAdminDetailPage() {
     setRefereePin(pinData.referee_pin);
     setTournament(bundle);
     setIncludeGroupStage(bundle.has_group_stage);
-    setGroupsCount(
-      bundle.groups_count || Math.max(2, Math.ceil(bundle.teams_count / 4)),
+    const nextGroupsCount =
+      bundle.groups_count || Math.max(2, Math.ceil(bundle.teams_count / 4));
+    setGroupsCount(nextGroupsCount);
+    const savedGroupNames = (bundle.groups ?? []).map((group) => group.name);
+    setGroupNames((current) =>
+      groupNamesForCount(
+        nextGroupsCount,
+        savedGroupNames.length ? savedGroupNames : current,
+      ),
     );
     setQualifiersPerGroup(bundle.qualifiers_per_group || 2);
     setMatches(matchRows);
@@ -84,6 +118,16 @@ export default function TournamentAdminDetailPage() {
     if (!tournament || !form) return;
     const values = new FormData(form);
     const hasGroupStage = values.get("has_group_stage") === "on";
+    const savedGroupNames = normalizedGroupNames(
+      tournament.groups_count,
+      tournament.groups?.length
+        ? tournament.groups.map((group) => group.name)
+        : groupNamesForCount(tournament.groups_count),
+    );
+    const detailsGroupNames = normalizedGroupNames(
+      Number(values.get("groups_count")),
+      groupNames,
+    );
     setHasDetailsChanges(
       String(values.get("name") ?? "").trim() !== tournament.name ||
         String(values.get("tournament_date") ?? "") !==
@@ -93,10 +137,15 @@ export default function TournamentAdminDetailPage() {
         (hasGroupStage &&
           (Number(values.get("groups_count")) !== tournament.groups_count ||
             Number(values.get("qualifiers_per_group")) !==
-              tournament.qualifiers_per_group)),
+              tournament.qualifiers_per_group ||
+            detailsGroupNames.some(
+              (name, index) => name !== savedGroupNames[index],
+            ) ||
+            detailsGroupNames.length !== savedGroupNames.length)),
     );
   }, [
     detailsFormRevision,
+    groupNames,
     groupsCount,
     includeGroupStage,
     qualifiersPerGroup,
@@ -210,9 +259,15 @@ export default function TournamentAdminDetailPage() {
                       max={tournament.teams_count}
                       required
                       value={groupsCount}
-                      onChange={(event) =>
-                        setGroupsCount(Number(event.target.value))
-                      }
+                      onChange={(event) => {
+                        const nextCount = event.currentTarget.valueAsNumber;
+                        if (Number.isFinite(nextCount)) {
+                          setGroupsCount(nextCount);
+                          setGroupNames((current) =>
+                            groupNamesForCount(nextCount, current),
+                          );
+                        }
+                      }}
                     />
                   </label>
                   <label>
@@ -229,6 +284,25 @@ export default function TournamentAdminDetailPage() {
                       }
                     />
                   </label>
+                  {groupNames.map((name, index) => (
+                    <label key={index}>
+                      Nombre del grupo {groupCode(index)}
+                      <input
+                        name="group_names"
+                        type="text"
+                        value={name}
+                        onChange={(event) =>
+                          setGroupNames((current) =>
+                            current.map((groupName, currentIndex) =>
+                              currentIndex === index
+                                ? event.target.value
+                                : groupName,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                  ))}
                 </>
               )}
               <button
@@ -560,6 +634,12 @@ export default function TournamentAdminDetailPage() {
         qualifiers_per_group: hasGroupStage
           ? Number(values.get("qualifiers_per_group"))
           : 0,
+        group_names: hasGroupStage
+          ? normalizedGroupNames(
+              Number(values.get("groups_count")),
+              groupNames,
+            )
+          : [],
       });
       await reload();
       setSaveDialog({ stage: "success", target: "details" });
@@ -631,7 +711,12 @@ export default function TournamentAdminDetailPage() {
         throw new Error(
           "Ya existen grupos. Para evitar perder resultados no se reemplazan automáticamente.",
         );
-      await requestTournamentApi(id, "groups", "POST", {});
+      await requestTournamentApi(id, "groups", "POST", {
+        group_names: normalizedGroupNames(
+          tournament.groups_count,
+          groupNames,
+        ),
+      });
       await reload();
       setNotice("Grupos y asignaciones creados.");
     } catch (reason) {

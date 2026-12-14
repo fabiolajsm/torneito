@@ -12,6 +12,11 @@ function idsFromJson(value: Team["participant_ids"]): string[] {
   return value.filter((item): item is string => typeof item === "string");
 }
 
+function compareGroupCodes(left: string, right: string): number {
+  if (left.length !== right.length) return left.length - right.length;
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 export async function fetchTeams(tournamentId: string): Promise<TeamWithParticipants[]> {
   const supabase = getSupabase();
   const { data: teams, error } = await supabase.from("teams").select("*").eq("tournament_id", tournamentId).order("created_at");
@@ -47,9 +52,12 @@ export async function fetchTournamentBundle(tournamentId: string): Promise<Tourn
     fetchTeams(tournamentId),
   ]);
   for (const result of [sportResult, bracketResult, prizeResult, groupsResult]) if (result.error) throw result.error;
+  const groups = ((groupsResult.data ?? []) as TournamentGroup[]).sort(
+    (left, right) => compareGroupCodes(left.code, right.code),
+  );
   return {
     ...row, status: getTournamentStatus(row.tournament_date), sport: sportResult.data as Sport, brackets: (bracketResult.data ?? []) as TournamentBracket[],
-    prizes: (prizeResult.data ?? []) as Prize[], groups: (groupsResult.data ?? []) as TournamentGroup[], teams,
+    prizes: (prizeResult.data ?? []) as Prize[], groups, teams,
   };
 }
 

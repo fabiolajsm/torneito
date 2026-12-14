@@ -30,6 +30,17 @@ function isOptionalPositiveInteger(value: unknown): boolean {
   );
 }
 
+function groupCode(index: number) {
+  let value = index + 1;
+  let code = "";
+  while (value > 0) {
+    value--;
+    code = String.fromCharCode(65 + (value % 26)) + code;
+    value = Math.floor(value / 26);
+  }
+  return code;
+}
+
 export async function PATCH(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
@@ -78,17 +89,54 @@ export async function PATCH(request: Request, context: RouteContext) {
         );
       }
 
-      updates = {
-        name: body.name.trim(),
-        tournament_date: body.tournament_date,
-        teams_count: body.teams_count,
-        has_group_stage: body.has_group_stage,
-        groups_count: body.has_group_stage ? body.groups_count : 0,
-        qualifiers_per_group: body.has_group_stage
-          ? body.qualifiers_per_group
-          : 0,
-        updated_at: new Date().toISOString(),
-      };
+      let groupNames: string[] = [];
+      if (body.has_group_stage) {
+        if (
+          !Array.isArray(body.group_names) ||
+          body.group_names.length !== body.groups_count ||
+          !body.group_names.every(
+            (name): name is string =>
+              typeof name === "string" && name.trim().length <= 120,
+          )
+        ) {
+          return NextResponse.json(
+            { error: "Revisá los nombres de los grupos." },
+            { status: 400 },
+          );
+        }
+        groupNames = body.group_names.map(
+          (name, index) => name.trim() || `Grupo ${groupCode(index)}`,
+        );
+      }
+
+      const { data: tournament, error } = await authorization.supabase.rpc(
+        "update_tournament_details_with_groups",
+        {
+          p_tournament_id: id,
+          p_name: body.name.trim(),
+          p_tournament_date: body.tournament_date,
+          p_teams_count: body.teams_count,
+          p_has_group_stage: body.has_group_stage,
+          p_groups_count: body.has_group_stage ? body.groups_count : 0,
+          p_qualifiers_per_group: body.has_group_stage
+            ? body.qualifiers_per_group
+            : 0,
+          p_group_names: groupNames,
+        },
+      );
+      if (error) {
+        if (error.message.includes("GROUPS_HAVE_RESULTS")) {
+          return NextResponse.json(
+            {
+              error:
+                "No se pueden quitar grupos que tengan partidos iniciados o resultados cargados.",
+            },
+            { status: 409 },
+          );
+        }
+        throw error;
+      }
+      return NextResponse.json({ tournament });
     } else if (body.section === "gameRules") {
       if (
         !isIntegerInRange(body.grace_period_hours, 0, 2147483647) ||
