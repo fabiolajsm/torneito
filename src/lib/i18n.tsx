@@ -154,6 +154,83 @@ const translations = {
     includeGroupPhase: "Incluir fase de grupos",
     tournamentSettings: "CONFIGURACIÓN",
     registrationSection: "INSCRIPCIONES",
+    registrationTeamsAndPairs: "Equipos y duplas",
+    registrationIntro:
+      "Agregá varias personas y guardalas juntas. Quedarán sin equipo hasta que las agrupes y confirmes el guardado de las inscripciones.",
+    registrationAddPerson: "Agregar persona",
+    registrationPendingPeople: "Personas pendientes de guardar",
+    registrationRemovePerson: "Quitar",
+    saving: "Guardando...",
+    registrationSavePeople: "Guardar personas",
+    registrationPersonSavedOne:
+      "Persona guardada en el torneo, todavía sin equipo.",
+    registrationPeopleSavedCount:
+      "{count} personas guardadas en el torneo, todavía sin equipo.",
+    registrationPartialPeopleSaveOne:
+      "Se guardó 1 persona; el resto sigue pendiente. Error: {error}",
+    registrationPartialPeopleSaveCount:
+      "Se guardaron {count} personas; el resto sigue pendiente. Error: {error}",
+    registrationLoadingPeople: "Cargando personas inscriptas...",
+    registrationPeopleWithoutTeam: "Personas sin equipo",
+    registrationEditPerson: "Editar persona",
+    registrationPersonName: "Nombre de la persona",
+    registrationAgeOptional: "Edad (opcional)",
+    registrationContactOptional: "Contacto (opcional)",
+    registrationModify: "Modificar",
+    registrationDelete: "Eliminar",
+    registrationTeamNameOptional: "Nombre del equipo (opcional)",
+    registrationMinMaxPlayers:
+      "Mínimo de jugadores por equipo: {min}. Máximo de jugadores por equipo: {max}.",
+    registrationGroupSelectedPeople: "Agrupar personas seleccionadas",
+    registrationTeamLimitReached: "Se alcanzó el límite de equipos del torneo.",
+    registrationNoPeopleWithoutTeam: "No hay personas sin equipo.",
+    registrationDraftTeamsReady: "Equipos listos para guardar",
+    registrationTeamPlaceholder: "Equipo {number}",
+    registrationDissolve: "Desarmar",
+    registrationSave: "Guardar inscripciones",
+    registrationEditTeamNumber: "Modificar equipo {number}",
+    registrationParticipantNumber: "Participante {number}",
+    registrationDissolvePair: "Desarmar dupla",
+    registrationDeleteTeamTitle: "¿Eliminar equipo?",
+    registrationDissolveDraftTitle: "¿Desarmar dupla?",
+    registrationDeletePersonTitle: "¿Eliminar persona?",
+    registrationSaveTeamsTitle: "¿Guardar inscripciones?",
+    registrationUpdateTeamTitle: "¿Guardar cambios del equipo?",
+    registrationUpdatePersonTitle: "¿Guardar cambios de la persona?",
+    registrationDeleteTeamDescription:
+      "Se eliminará el equipo y sus integrantes volverán a quedar sin equipo.",
+    registrationDissolveDraftDescription:
+      "Se quitará esta dupla de los equipos pendientes.",
+    registrationDeletePersonDescription:
+      "Se quitará esta persona de las inscripciones del torneo.",
+    registrationUpdateTeamDescription:
+      "Se actualizarán los datos del equipo y sus participantes.",
+    registrationUpdatePersonDescription:
+      "Se actualizarán los datos de esta persona.",
+    registrationSaveTeamsDescription:
+      "Se crearán los equipos seleccionados con las personas asignadas.",
+    registrationDone: "Listo",
+    registrationError: "Error",
+    registrationUnexpectedError:
+      "Ocurrió un problema al procesar la solicitud.",
+    close: "Cerrar",
+    registrationDuplicatePerson:
+      "Ya existe una persona con ese nombre en el torneo.",
+    registrationInvalidName: "Ingresá un nombre de hasta 120 caracteres.",
+    registrationInvalidAge: "La edad debe ser un número entre 1 y 150.",
+    registrationContactTooLong:
+      "El contacto no puede superar los 500 caracteres.",
+    registrationPersonUpdated: "Los datos de la persona se actualizaron.",
+    registrationPersonRemoved:
+      "La persona se quitó de las inscripciones del torneo.",
+    registrationTeamUpdated: "El equipo y sus participantes se actualizaron.",
+    registrationTeamRemoved:
+      "El equipo se eliminó y sus personas quedaron sin equipo.",
+    registrationDraftTeamRemoved:
+      "La dupla se quitó de los equipos pendientes.",
+    registrationSaved: "Inscripciones guardadas correctamente.",
+    registrationYear: "año",
+    registrationYears: "años",
     fixtures: "FIXTURE",
     phases: "Fases eliminatorias",
     recognitions: "RECONOCIMIENTOS",
@@ -301,6 +378,82 @@ const translations = {
     includeGroupPhase: "Include group stage",
     tournamentSettings: "SETTINGS",
     registrationSection: "REGISTRATIONS",
+    registrationTeamsAndPairs: "Teams and pairs",
+    registrationIntro:
+      "Add multiple people and save them together. They will remain unassigned until you group them and save the registrations.",
+    registrationAddPerson: "Add person",
+    registrationPendingPeople: "People waiting to be saved",
+    registrationRemovePerson: "Remove",
+    saving: "Saving...",
+    registrationSavePeople: "Save people",
+    registrationPersonSavedOne:
+      "Person saved to the tournament, still without a team.",
+    registrationPeopleSavedCount:
+      "{count} people saved to the tournament, still without a team.",
+    registrationPartialPeopleSaveOne:
+      "1 person was saved; the rest are still pending. Error: {error}",
+    registrationPartialPeopleSaveCount:
+      "{count} people were saved; the rest are still pending. Error: {error}",
+    registrationLoadingPeople: "Loading registered people...",
+    registrationPeopleWithoutTeam: "People without a team",
+    registrationEditPerson: "Edit person",
+    registrationPersonName: "Person's name",
+    registrationAgeOptional: "Age (optional)",
+    registrationContactOptional: "Contact (optional)",
+    registrationModify: "Edit",
+    registrationDelete: "Delete",
+    registrationTeamNameOptional: "Team name (optional)",
+    registrationMinMaxPlayers:
+      "Minimum players per team: {min}. Maximum players per team: {max}.",
+    registrationGroupSelectedPeople: "Group selected people",
+    registrationTeamLimitReached: "The tournament team limit has been reached.",
+    registrationNoPeopleWithoutTeam: "There are no people without a team.",
+    registrationDraftTeamsReady: "Teams ready to save",
+    registrationTeamPlaceholder: "Team {number}",
+    registrationDissolve: "Disband",
+    registrationSave: "Save registrations",
+    registrationEditTeamNumber: "Edit team {number}",
+    registrationParticipantNumber: "Participant {number}",
+    registrationDissolvePair: "Disband pair",
+    registrationDeleteTeamTitle: "Delete team?",
+    registrationDissolveDraftTitle: "Disband pair?",
+    registrationDeletePersonTitle: "Delete person?",
+    registrationSaveTeamsTitle: "Save registrations?",
+    registrationUpdateTeamTitle: "Save team changes?",
+    registrationUpdatePersonTitle: "Save person changes?",
+    registrationDeleteTeamDescription:
+      "The team will be deleted and its members will become unassigned.",
+    registrationDissolveDraftDescription:
+      "This pair will be removed from the teams pending save.",
+    registrationDeletePersonDescription:
+      "This person will be removed from this tournament's registrations.",
+    registrationUpdateTeamDescription:
+      "The team and participant details will be updated.",
+    registrationUpdatePersonDescription:
+      "This person's details will be updated.",
+    registrationSaveTeamsDescription:
+      "The selected teams will be created with their assigned people.",
+    registrationDone: "Done",
+    registrationError: "Error",
+    registrationUnexpectedError:
+      "Something went wrong while processing the request.",
+    close: "Close",
+    registrationDuplicatePerson:
+      "A person with this name already exists in the tournament.",
+    registrationInvalidName: "Enter a name of up to 120 characters.",
+    registrationInvalidAge: "Age must be a number between 1 and 150.",
+    registrationContactTooLong: "Contact cannot exceed 500 characters.",
+    registrationPersonUpdated: "The person's details were updated.",
+    registrationPersonRemoved:
+      "The person was removed from the tournament registrations.",
+    registrationTeamUpdated: "The team and its participants were updated.",
+    registrationTeamRemoved:
+      "The team was deleted and its members are now unassigned.",
+    registrationDraftTeamRemoved:
+      "The pair was removed from the teams pending save.",
+    registrationSaved: "Registrations saved successfully.",
+    registrationYear: "year",
+    registrationYears: "years",
     fixtures: "FIXTURES",
     phases: "Knockout brackets",
     recognitions: "AWARDS",

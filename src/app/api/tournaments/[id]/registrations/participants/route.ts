@@ -199,27 +199,42 @@ export async function DELETE(request: Request, context: RouteContext) {
     const authorization = await authorizeTournamentManagement(id);
     if ("response" in authorization) return authorization.response;
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
+    let body: unknown = null;
+    const bodyText = await request.text();
+    if (bodyText.trim()) {
+      try {
+        body = JSON.parse(bodyText);
+      } catch {
+        return NextResponse.json(
+          { error: "Solicitud inválida." },
+          { status: 400 },
+        );
+      }
+    }
+
+    const bodyParticipantId =
+      isJsonObject(body) && typeof body.participant_id === "string"
+        ? body.participant_id
+        : "";
+    const participantId = (
+      bodyParticipantId ||
+      new URL(request.url).searchParams.get("participant_id") ||
+      ""
+    ).trim();
+    if (!participantId) {
       return NextResponse.json(
-        { error: "Solicitud inválida." },
+        { error: "Revisá la persona que querés quitar." },
         { status: 400 },
       );
     }
-    if (
-      !isJsonObject(body) ||
-      typeof body.participant_id !== "string" ||
-      !uuidPattern.test(body.participant_id)
-    ) {
+    if (!uuidPattern.test(participantId)) {
       return NextResponse.json(
         { error: "Revisá la persona que querés quitar." },
         { status: 400 },
       );
     }
 
-    const participantId = body.participant_id.toLowerCase();
+    const normalizedParticipantId = participantId.toLowerCase();
     const { data: teams, error: teamsError } = await authorization.supabase
       .from("teams")
       .select("participant_ids")
@@ -227,7 +242,7 @@ export async function DELETE(request: Request, context: RouteContext) {
     if (teamsError) throw teamsError;
     const isAssigned = (teams ?? []).some((team) => {
       if (!Array.isArray(team.participant_ids)) return false;
-      return team.participant_ids.includes(participantId);
+      return team.participant_ids.includes(normalizedParticipantId);
     });
     if (isAssigned) {
       return NextResponse.json(
@@ -242,7 +257,7 @@ export async function DELETE(request: Request, context: RouteContext) {
       .from("tournament_participants")
       .delete()
       .eq("tournament_id", id)
-      .eq("participant_id", participantId)
+      .eq("participant_id", normalizedParticipantId)
       .select("participant_id")
       .maybeSingle();
     if (error) throw error;
@@ -254,28 +269,27 @@ export async function DELETE(request: Request, context: RouteContext) {
     }
 
     const [remainingTeamsResult, otherRegistrationsResult] = await Promise.all([
-      authorization.supabase
-        .from("teams")
-        .select("id")
-        .contains("participant_ids", [participantId])
-        .limit(1),
+      authorization.supabase.from("teams").select("participant_ids"),
       authorization.supabase
         .from("tournament_participants")
         .select("participant_id")
-        .eq("participant_id", participantId)
+        .eq("participant_id", normalizedParticipantId)
         .limit(1),
     ]);
     if (remainingTeamsResult.error) throw remainingTeamsResult.error;
     if (otherRegistrationsResult.error) throw otherRegistrationsResult.error;
 
     const hasOtherReferences =
-      (remainingTeamsResult.data ?? []).length > 0 ||
-      (otherRegistrationsResult.data ?? []).length > 0;
+      (remainingTeamsResult.data ?? []).some(
+        (team) =>
+          Array.isArray(team.participant_ids) &&
+          team.participant_ids.includes(normalizedParticipantId),
+      ) || (otherRegistrationsResult.data ?? []).length > 0;
     if (!hasOtherReferences) {
       const { error: participantDeleteError } = await authorization.supabase
         .from("participants")
         .delete()
-        .eq("id", participantId);
+        .eq("id", normalizedParticipantId);
       if (participantDeleteError) throw participantDeleteError;
     }
 
@@ -285,12 +299,20 @@ export async function DELETE(request: Request, context: RouteContext) {
     });
   } catch (error) {
     console.error("Error al quitar la persona inscripta:", error);
+    const errorCode =
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      typeof error.code === "string"
+        ? error.code
+        : undefined;
     return NextResponse.json(
       {
         error:
           error instanceof Error
             ? error.message
             : "No se pudo quitar la persona.",
+        ...(errorCode ? { code: errorCode } : {}),
       },
       { status: 500 },
     );

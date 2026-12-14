@@ -861,6 +861,7 @@ p {
 
 .empty-inline {
   margin: 0;
+  margin-top: 10px;
   padding: 16px;
   border: 1px dashed var(--line);
   border-radius: 10px;
@@ -878,7 +879,8 @@ p {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 11px;
+  justify-content: space-between;
+  gap: 0.75rem;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -899,6 +901,8 @@ p {
 }
 
 .registered-team .team-display {
+  min-width: 0;
+  flex: 1;
   overflow-wrap: anywhere;
 }
 
@@ -1487,12 +1491,19 @@ p {
   margin-top: 16px;
 }
 
-.registered-team-actions,
 .registration-team-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+}
+
+.registered-team-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  flex-shrink: 0;
 }
 
 .registered-team-actions .text-button {

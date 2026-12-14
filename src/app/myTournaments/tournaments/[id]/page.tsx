@@ -4,45 +4,17 @@ import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Dices, Plus, Save, Users } from "lucide-react";
-import TournamentRegistrations from "@/components/TournamentRegistrations";
-import TournamentPhasePrizeManager from "@/components/TournamentPhasePrizeManager";
+import TournamentRegistrations from "@/app/myTournaments/sectionForms/TournamentRegistrations";
+import TournamentPhasePrizeManager from "@/app/myTournaments/sectionForms/TournamentPhasePrizeManager";
 import TeamDisplay from "@/components/TeamDisplay";
 import { fetchMatches, fetchTournamentBundle } from "@/lib/tournament-data";
 import { getSupabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import type { MatchWithTeams, TournamentOverview } from "@/types/database";
 import { useI18n } from "@/lib/i18n";
-import SaveConfirmationDialog, {
-  type SaveDialogStage,
-} from "@/components/SaveConfirmationDialog";
-
-type TournamentSaveTarget = "details" | "gameRules";
-type TournamentSaveDialog = {
-  stage: SaveDialogStage;
-  target: TournamentSaveTarget;
-  errorMessage?: string;
-};
-
-async function requestTournamentApi(
-  tournamentId: string,
-  resource: string,
-  method: "POST" | "PATCH",
-  payload: Record<string, unknown>,
-) {
-  const suffix = resource ? `/${resource}` : "";
-  const response = await fetch(
-    `/api/tournaments/${encodeURIComponent(tournamentId)}${suffix}`,
-    {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    },
-  );
-  const result = (await response.json()) as { error?: string };
-  if (!response.ok) {
-    throw new Error(result.error || "No se pudo completar la operación.");
-  }
-}
+import { requestTournamentApi } from "../../api";
+import { TournamentSaveDialog } from "../../types";
+import SaveConfirmationDialog from "@/components/SaveConfirmationDialog";
 
 export default function TournamentAdminDetailPage() {
   const { t } = useI18n();
@@ -159,10 +131,10 @@ export default function TournamentAdminDetailPage() {
       <main className="page-shell narrow-page">
         <Link href="/myTournaments" className="back-link">
           <ArrowLeft size={16} />
-          Volver
+          {t("back")}
         </Link>
         <p className={error ? "notice notice-error" : "empty-state"}>
-          {error || "Cargando..."}
+          {error || t("loading")}
         </p>
       </main>
     );
@@ -170,7 +142,7 @@ export default function TournamentAdminDetailPage() {
     <main className="page-shell admin-page">
       <Link href="/myTournaments" className="back-link">
         <ArrowLeft size={16} />
-        Volver a mis torneos
+        {t("back")}
       </Link>
       <div className="section-heading admin-heading">
         <div>
