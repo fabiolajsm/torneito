@@ -580,6 +580,12 @@ p {
   background: #fff0ef;
 }
 
+.dark .notice-error {
+  color: #f0aaaa;
+  border-color: #704545;
+  background: #362222;
+}
+
 .empty-state {
   padding: 42px 12px;
   text-align: center;
@@ -1645,6 +1651,22 @@ p {
   color: var(--muted);
   font-size: 10px;
   font-weight: 700;
+}
+
+.phase-prize-card .phase-prize-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.phase-prize-legend-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
 }
 
 .phase-prize-fields {

@@ -96,7 +96,12 @@ export async function PATCH(request: Request, context: RouteContext) {
       typeof body.qualifiers_count !== "number" ||
       !Number.isInteger(body.qualifiers_count) ||
       body.qualifiers_count < 1 ||
-      body.qualifiers_count > authorization.tournament.teams_count
+      body.qualifiers_count > authorization.tournament.teams_count ||
+      (body.order_index !== undefined &&
+        (typeof body.order_index !== "number" ||
+          !Number.isInteger(body.order_index) ||
+          body.order_index < 0 ||
+          body.order_index > 2147483647))
     ) {
       return NextResponse.json(
         { error: "Revisá los datos de la llave." },
@@ -109,6 +114,9 @@ export async function PATCH(request: Request, context: RouteContext) {
       .update({
         name: body.name.trim(),
         qualifiers_count: body.qualifiers_count,
+        ...(typeof body.order_index === "number"
+          ? { order_index: body.order_index }
+          : {}),
       })
       .eq("id", body.bracket_id)
       .eq("tournament_id", id)
