@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Save, Users } from "lucide-react";
+import { ArrowLeft, Save } from "lucide-react";
 import TournamentRegistrations from "@/app/myTournaments/sectionForms/TournamentRegistrations";
 import TournamentPhasePrizeManager from "@/app/myTournaments/sectionForms/TournamentPhasePrizeManager";
 import GroupMatchesSection from "@/app/myTournaments/sectionForms/GroupMatchesSection";
@@ -91,7 +91,8 @@ export default function TournamentAdminDetailPage() {
     };
     if (!groupsResponse.ok) {
       throw new Error(
-        groupsResult.error || "No se pudieron verificar las asignaciones de grupos.",
+        groupsResult.error ||
+          "No se pudieron verificar las asignaciones de grupos.",
       );
     }
     if (bundle.user_id !== user.id && user.role !== "SUPERADMIN")
@@ -600,9 +601,7 @@ export default function TournamentAdminDetailPage() {
         teams_count: teamsCount,
         has_group_stage: hasGroupStage,
         groups_count: hasGroupStage ? configuredGroupsCount : 0,
-        qualifiers_per_group: hasGroupStage
-          ? configuredQualifiersPerGroup
-          : 0,
+        qualifiers_per_group: hasGroupStage ? configuredQualifiersPerGroup : 0,
         group_names: hasGroupStage ? configuredGroupNames : [],
       });
       await reload();

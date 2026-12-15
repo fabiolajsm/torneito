@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Users, Trophy, CalendarDays } from "lucide-react";
+import {
+  ArrowLeft,
+  Users,
+  Trophy,
+  CalendarDays,
+  ChevronDown,
+} from "lucide-react";
 import DynamicPhaseNav from "@/components/DynamicPhaseNav";
 import GroupStandingsTable from "@/components/GroupStandingsTable";
 import MatchCard from "@/components/MatchCard";
@@ -31,7 +37,10 @@ export default function TournamentPage() {
   const { t } = useI18n();
   const [tournament, setTournament] = useState<TournamentOverview | null>(null);
   const [matches, setMatches] = useState<MatchWithTeams[]>([]);
-  const [standings, setStandings] = useState<StandingRow[]>([]);
+  const [standingsByGroup, setStandingsByGroup] = useState<
+    Record<string, StandingRow[]>
+  >({});
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -48,6 +57,14 @@ export default function TournamentPage() {
         if (active) {
           setTournament(bundle);
           setMatches(matchRows);
+          setOpenGroups((prev) => {
+            if (Object.keys(prev).length > 0) return prev;
+            const initial: Record<string, boolean> = {};
+            for (const group of bundle.groups ?? []) {
+              initial[group.id] = true;
+            }
+            return initial;
+          });
         }
       } catch (reason) {
         if (active)
@@ -68,34 +85,44 @@ export default function TournamentPage() {
     tournament && requestedPhase === "groups" && !tournament.has_group_stage
       ? (tournament.brackets[0]?.id ?? "groups")
       : requestedPhase;
-  const selectedGroup = useMemo(
-    () =>
-      tournament?.groups?.find((group) => group.id === phase) ??
-      tournament?.groups?.[0],
-    [tournament, phase],
-  );
   const selectedBracket = tournament?.brackets.find(
     (bracket) => bracket.id === phase,
   );
-  const selectedMatches = useMemo(
+  const visibleGroups = useMemo(() => {
+    const allGroups = tournament?.groups ?? [];
+    if (selectedBracket) return [];
+    if (phase === "groups") return allGroups;
+    const specificGroup = allGroups.find((group) => group.id === phase);
+    return specificGroup ? [specificGroup] : allGroups;
+  }, [tournament, phase, selectedBracket]);
+
+  const bracketMatches = useMemo(
     () =>
-      matches.filter((match) =>
-        selectedBracket
-          ? match.bracket_id === selectedBracket.id
-          : match.group_id === selectedGroup?.id,
-      ),
-    [matches, selectedBracket, selectedGroup],
+      selectedBracket
+        ? matches.filter((match) => match.bracket_id === selectedBracket.id)
+        : [],
+    [matches, selectedBracket],
   );
 
   useEffect(() => {
-    if (!selectedGroup || !tournament || tournament.status === "draft") {
-      setStandings([]);
+    if (!tournament || tournament.status === "draft" || !visibleGroups.length) {
+      setStandingsByGroup({});
       return;
     }
     let active = true;
-    void fetchStandings(selectedGroup.id)
-      .then((rows) => {
-        if (active) setStandings(rows);
+    void Promise.all(
+      visibleGroups.map(async (group) => ({
+        groupId: group.id,
+        rows: await fetchStandings(group.id),
+      })),
+    )
+      .then((results) => {
+        if (!active) return;
+        const map: Record<string, StandingRow[]> = {};
+        for (const item of results) {
+          map[item.groupId] = item.rows;
+        }
+        setStandingsByGroup(map);
       })
       .catch((reason) => {
         if (active) setError(String(reason));
@@ -103,7 +130,14 @@ export default function TournamentPage() {
     return () => {
       active = false;
     };
-  }, [selectedGroup, tournament]);
+  }, [visibleGroups, tournament]);
+
+  function toggleGroup(groupId: string) {
+    setOpenGroups((current) => ({
+      ...current,
+      [groupId]: !current[groupId],
+    }));
+  }
 
   if (!tournament)
     return (
@@ -118,9 +152,7 @@ export default function TournamentPage() {
       </main>
     );
   const draft = tournament.status === "draft";
-  const phaseKey =
-    selectedBracket?.id ??
-    (phase === "groups" ? "groups" : (selectedGroup?.id ?? "groups"));
+  const phaseKey = selectedBracket?.id ?? "groups";
   const prizeGroups = tournament.brackets.map((bracket) => ({
     ...bracket,
     prizes: tournament.prizes
@@ -183,43 +215,105 @@ export default function TournamentPage() {
       )}
       {!draft && (
         <section className="phase-content">
-          {selectedGroup && !selectedBracket && (
+          {selectedBracket ? (
             <div className="content-block">
               <div className="content-heading">
                 <div>
-                  <span className="eyebrow">{t("groups")}</span>
-                  <h2>{selectedGroup.name}</h2>
+                  <span className="eyebrow">{selectedBracket.name}</span>
+                  <h2>{t("matches")}</h2>
                 </div>
-              </div>
-              <GroupStandingsTable rows={standings} />
-            </div>
-          )}
-          <div className="content-block">
-            <div className="content-heading">
-              <div>
-                <span className="eyebrow">
-                  {selectedBracket?.name ?? selectedGroup?.name ?? t("matches")}
+                <span className="quiet-count">
+                  {bracketMatches.length} {t("matchCount")}
                 </span>
-                <h2>{t("matches")}</h2>
               </div>
-              <span className="quiet-count">
-                {selectedMatches.length} {t("matchCount")}
-              </span>
+              {bracketMatches.length ? (
+                <div className="match-grid">
+                  {bracketMatches.map((match) => (
+                    <MatchCard
+                      key={match.id}
+                      match={match}
+                      tournamentId={tournament.id}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="empty-inline">{t("noMatches")}</p>
+              )}
             </div>
-            {selectedMatches.length ? (
-              <div className="match-grid">
-                {selectedMatches.map((match) => (
-                  <MatchCard
-                    key={match.id}
-                    match={match}
-                    tournamentId={tournament.id}
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="empty-inline">{t("noMatches")}</p>
-            )}
-          </div>
+          ) : (
+            visibleGroups.map((group) => {
+              const isOpen = openGroups[group.id] ?? true;
+              const groupStandings = standingsByGroup[group.id] ?? [];
+              const groupMatches = matches.filter(
+                (match) => match.group_id === group.id,
+              );
+
+              return (
+                <div className="content-block" key={group.id}>
+                  <button
+                    type="button"
+                    className="content-heading"
+                    onClick={() => toggleGroup(group.id)}
+                    aria-expanded={isOpen}
+                    style={{
+                      width: "100%",
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      textAlign: "left",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <div>
+                      <span className="eyebrow">{t("groups")}</span>
+                      <h2>{group.name || `Grupo ${group.code}`}</h2>
+                    </div>
+                    <span
+                      className="quiet-count"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "0.35rem",
+                      }}
+                    >
+                      {groupMatches.length} {t("matchCount")}
+                      <ChevronDown
+                        size={18}
+                        style={{
+                          transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
+                          transition: "transform 0.2s ease",
+                        }}
+                      />
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <>
+                      <GroupStandingsTable rows={groupStandings} />
+                      <div style={{ marginTop: "1rem" }}>
+                        <div className="content-heading">
+                          <span className="eyebrow">{t("matches")}</span>
+                        </div>
+                        {groupMatches.length ? (
+                          <div className="match-grid">
+                            {groupMatches.map((match) => (
+                              <MatchCard
+                                key={match.id}
+                                match={match}
+                                tournamentId={tournament.id}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="empty-inline">{t("noMatches")}</p>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })
+          )}
         </section>
       )}
       {draft && (
