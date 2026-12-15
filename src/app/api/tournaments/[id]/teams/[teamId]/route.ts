@@ -98,7 +98,9 @@ export async function GET(_request: Request, context: RouteContext) {
 export async function PATCH(request: Request, context: RouteContext) {
   try {
     const { id, teamId } = await context.params;
-    const authorization = await authorizeTournamentManagement(id);
+    const authorization = await authorizeTournamentManagement(id, {
+      draftOnly: true,
+    });
     if ("response" in authorization) return authorization.response;
     if (!uuidPattern.test(teamId)) {
       return NextResponse.json(
@@ -223,7 +225,9 @@ export async function PATCH(request: Request, context: RouteContext) {
 export async function DELETE(_request: Request, context: RouteContext) {
   try {
     const { id, teamId } = await context.params;
-    const authorization = await authorizeTournamentManagement(id);
+    const authorization = await authorizeTournamentManagement(id, {
+      draftOnly: true,
+    });
     if ("response" in authorization) return authorization.response;
     if (!uuidPattern.test(teamId)) {
       return NextResponse.json(

@@ -5,7 +5,6 @@ import type {
   GroupEntry, MatchPeriod, MatchWithTeams, Participant, Prize, Sport, StandingRow, Team,
   TeamWithParticipants, Tournament, TournamentBracket, TournamentGroup, TournamentOverview,
 } from "@/types/database";
-import { getTournamentStatus } from "@/lib/tournament-lifecycle";
 
 function idsFromJson(value: Team["participant_ids"]): string[] {
   if (!Array.isArray(value)) return [];
@@ -56,7 +55,7 @@ export async function fetchTournamentBundle(tournamentId: string): Promise<Tourn
     (left, right) => compareGroupCodes(left.code, right.code),
   );
   return {
-    ...row, status: getTournamentStatus(row.tournament_date), sport: sportResult.data as Sport, brackets: (bracketResult.data ?? []) as TournamentBracket[],
+    ...row, sport: sportResult.data as Sport, brackets: (bracketResult.data ?? []) as TournamentBracket[],
     prizes: (prizeResult.data ?? []) as Prize[], groups, teams,
   };
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Play, RotateCcw, Save, Trash2 } from "lucide-react";
 import TournamentRegistrations from "@/app/myTournaments/sectionForms/TournamentRegistrations";
 import TournamentPhasePrizeManager from "@/app/myTournaments/sectionForms/TournamentPhasePrizeManager";
 import GroupMatchesSection from "@/app/myTournaments/sectionForms/GroupMatchesSection";
@@ -216,6 +216,8 @@ export default function TournamentAdminDetailPage() {
         </p>
       </main>
     );
+  const tournamentIsStarted = tournament.status !== "draft";
+  const canResetTournament = tournamentIsStarted || matches.length > 0;
   return (
     <main className="page-shell admin-page">
       <Link href="/myTournaments" className="back-link">
@@ -237,6 +239,7 @@ export default function TournamentAdminDetailPage() {
             <span className="eyebrow">CONFIGURACIÓN</span>
             <h2>Datos del torneo</h2>
             <form
+              key={`${tournament.id}:${tournament.status}:${tournament.updated_at}`}
               ref={detailsFormRef}
               className="admin-form"
               onSubmit={requestDetailsSave}
@@ -246,7 +249,12 @@ export default function TournamentAdminDetailPage() {
             >
               <label className="wide-field">
                 Nombre de torneo
-                <input name="name" required defaultValue={tournament.name} />
+                <input
+                  name="name"
+                  required
+                  defaultValue={tournament.name}
+                  disabled={tournamentIsStarted}
+                />
               </label>
               <label>
                 Fecha del torneo
@@ -255,6 +263,7 @@ export default function TournamentAdminDetailPage() {
                   type="date"
                   required
                   defaultValue={tournament.tournament_date}
+                  disabled={tournamentIsStarted}
                 />
               </label>
               <label>
@@ -264,7 +273,7 @@ export default function TournamentAdminDetailPage() {
                   type="number"
                   min="2"
                   defaultValue={tournament.teams_count}
-                  disabled={groupAssignmentsExist}
+                  disabled={tournamentIsStarted || groupAssignmentsExist}
                 />
               </label>
               <label className="checkbox-row wide-field">
@@ -272,7 +281,7 @@ export default function TournamentAdminDetailPage() {
                   name="has_group_stage"
                   type="checkbox"
                   checked={includeGroupStage}
-                  disabled={groupAssignmentsExist}
+                  disabled={tournamentIsStarted || groupAssignmentsExist}
                   onChange={(event) =>
                     setIncludeGroupStage(event.target.checked)
                   }
@@ -290,7 +299,7 @@ export default function TournamentAdminDetailPage() {
                       max={tournament.teams_count}
                       required
                       value={groupsCount}
-                      disabled={groupAssignmentsExist}
+                      disabled={tournamentIsStarted || groupAssignmentsExist}
                       onChange={(event) => {
                         const nextCount = event.currentTarget.valueAsNumber;
                         if (Number.isFinite(nextCount)) {
@@ -311,7 +320,7 @@ export default function TournamentAdminDetailPage() {
                       max={tournament.teams_count}
                       required
                       value={qualifiersPerGroup}
-                      disabled={groupAssignmentsExist}
+                      disabled={tournamentIsStarted || groupAssignmentsExist}
                       onChange={(event) =>
                         setQualifiersPerGroup(Number(event.target.value))
                       }
@@ -324,7 +333,7 @@ export default function TournamentAdminDetailPage() {
                         name="group_names"
                         type="text"
                         value={name}
-                        disabled={groupAssignmentsExist}
+                        disabled={tournamentIsStarted || groupAssignmentsExist}
                         onChange={(event) =>
                           setGroupNames((current) =>
                             current.map((groupName, currentIndex) =>
@@ -341,7 +350,7 @@ export default function TournamentAdminDetailPage() {
               )}
               <button
                 className="button wide-field"
-                disabled={busy || !hasDetailsChanges}
+                disabled={tournamentIsStarted || busy || !hasDetailsChanges}
               >
                 <Save size={16} />
                 Guardar cambios
@@ -356,7 +365,9 @@ export default function TournamentAdminDetailPage() {
             minPlayersPerTeam={tournament.min_players_per_team}
             maxPlayersPerTeam={tournament.max_players_per_team}
             groupAssignmentsExist={groupAssignmentsExist}
+            started={tournamentIsStarted}
             onSaved={reload}
+            key={`${tournament.id}:${tournament.status}:${groupAssignmentsExist}`}
           />
 
           <TournamentPhasePrizeManager
@@ -364,7 +375,9 @@ export default function TournamentAdminDetailPage() {
             teamsCount={tournament.teams_count}
             brackets={tournament.brackets}
             prizes={tournament.prizes}
+            started={tournamentIsStarted}
             onSaved={reload}
+            key={`${tournament.id}:${tournament.status}:${tournament.updated_at}`}
           />
 
           <GroupMatchesSection
@@ -374,8 +387,10 @@ export default function TournamentAdminDetailPage() {
             teamsCount={tournament.teams_count}
             matches={matches}
             busy={busy}
+            started={tournamentIsStarted}
             onGenerateMatches={generateMatches}
             onSaved={reload}
+            key={`${tournament.id}:${tournament.status}`}
           />
         </div>
         <aside className="admin-side-column">
@@ -390,6 +405,7 @@ export default function TournamentAdminDetailPage() {
             <span className="eyebrow">CONFIGURACIÓN</span>
             <h2>Reglas del juego</h2>
             <form
+              key={`${tournament.id}:${tournament.status}:${tournament.updated_at}`}
               ref={gameRulesFormRef}
               className="admin-form"
               onSubmit={requestGameRulesSave}
@@ -405,6 +421,7 @@ export default function TournamentAdminDetailPage() {
                   type="number"
                   min="0"
                   defaultValue={tournament.grace_period_hours}
+                  disabled={tournamentIsStarted}
                 />
               </label>
               <label>
@@ -414,6 +431,7 @@ export default function TournamentAdminDetailPage() {
                   type="number"
                   min="1"
                   defaultValue={tournament.min_players_per_team}
+                  disabled={tournamentIsStarted}
                 />
               </label>
               <label>
@@ -423,6 +441,7 @@ export default function TournamentAdminDetailPage() {
                   type="number"
                   min="1"
                   defaultValue={tournament.max_players_per_team}
+                  disabled={tournamentIsStarted}
                 />
               </label>
               <label>
@@ -432,6 +451,7 @@ export default function TournamentAdminDetailPage() {
                   type="number"
                   min="1"
                   defaultValue={tournament.periods_count}
+                  disabled={tournamentIsStarted}
                 />
               </label>
               <label>
@@ -441,6 +461,7 @@ export default function TournamentAdminDetailPage() {
                   type="number"
                   min="1"
                   defaultValue={tournament.target_points ?? ""}
+                  disabled={tournamentIsStarted}
                 />
               </label>
               <label>
@@ -450,6 +471,7 @@ export default function TournamentAdminDetailPage() {
                   type="number"
                   min="1"
                   defaultValue={tournament.min_point_diff ?? ""}
+                  disabled={tournamentIsStarted}
                 />
               </label>
               {tournament.sport?.name === "Fútbol" && (
@@ -460,27 +482,87 @@ export default function TournamentAdminDetailPage() {
                     type="number"
                     min="1"
                     defaultValue={tournament.period_duration_minutes ?? ""}
+                    disabled={tournamentIsStarted}
                   />
                 </label>
               )}
               <button
                 className="button wide-field"
-                disabled={busy || !hasGameRuleChanges}
+                disabled={tournamentIsStarted || busy || !hasGameRuleChanges}
               >
                 <Save size={16} />
                 Guardar cambios de reglas de juego
               </button>
             </form>
           </section>
+             {(tournament.status === "draft" || canResetTournament) && (
+        <section className="panel admin-panel tournament-lifecycle-panel">
+          <span className="eyebrow">CICLO DEL TORNEO</span>
+          <h2>Acciones del torneo</h2>
+          <p>
+            {tournamentIsStarted
+              ? "El torneo está iniciado. Para volver a editar su estructura, primero tendrás que resetearlo."
+              : "Iniciá el torneo cuando la configuración, los equipos y los partidos estén listos."}
+          </p>
+          <div className="tournament-lifecycle-actions">
+            {tournament.status === "draft" && (
+              <button
+                className="button"
+                type="button"
+                disabled={busy}
+                onClick={() => requestLifecycleAction("start")}
+              >
+                <Play size={16} />
+                Iniciar torneo
+              </button>
+            )}
+            {canResetTournament && (
+              <button
+                className="button button-outline"
+                type="button"
+                disabled={busy}
+                onClick={() => requestLifecycleAction("reset")}
+              >
+                <RotateCcw size={16} />
+                Resetear torneo
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+      <section className="panel admin-panel tournament-danger-zone">
+        <span className="eyebrow">ZONA DE PELIGRO</span>
+        <h2>Eliminar torneo</h2>
+        <p>
+          Esta acción eliminará permanentemente el torneo y todos sus datos
+          relacionados. No se puede deshacer.
+        </p>
+        <button
+          className="button button-danger"
+          type="button"
+          disabled={busy}
+          onClick={() => requestLifecycleAction("delete")}
+        >
+          <Trash2 size={16} />
+          Eliminar torneo
+        </button>
+      </section>
         </aside>
       </div>
+   
       {saveDialog && (
         <SaveConfirmationDialog
           open
           stage={saveDialog.stage}
           title={
             saveDialog.stage === "confirm"
-              ? t("confirmSaveTitle")
+              ? saveDialog.target === "start"
+                ? "¿Iniciar el torneo?"
+                : saveDialog.target === "reset"
+                  ? "¿Resetear el torneo?"
+                  : saveDialog.target === "delete"
+                    ? "¿Eliminar permanentemente el torneo?"
+                    : t("confirmSaveTitle")
               : t(
                   saveDialog.stage === "success"
                     ? "saveSuccessTitle"
@@ -490,15 +572,25 @@ export default function TournamentAdminDetailPage() {
           description={
             saveDialog.stage === "error"
               ? saveDialog.errorMessage || t("saveErrorMessage")
-              : t(
-                  saveDialog.target === "details"
-                    ? saveDialog.stage === "success"
-                      ? "tournamentDetailsSaved"
-                      : "confirmTournamentDetails"
-                    : saveDialog.stage === "success"
-                      ? "gameRulesSaved"
-                      : "confirmGameRules",
-                )
+              : saveDialog.target === "start"
+                ? saveDialog.stage === "success"
+                  ? "El torneo se inició correctamente. La estructura quedó bloqueada y solo se pueden editar los premios."
+                  : "Al iniciar se bloquearán las personas, equipos, grupos, etapas, reglas y partidos. Solo quedarán editables los premios de las etapas."
+                : saveDialog.target === "reset"
+                  ? saveDialog.stage === "success"
+                    ? "El torneo volvió al estado borrador. Se conservaron las inscripciones, equipos, grupos, asignaciones, etapas y configuración."
+                    : "Se eliminarán los partidos, sus resultados y las posiciones de los grupos. Se conservarán las personas, equipos, asignaciones, grupos, etapas, premios y configuración."
+                  : saveDialog.target === "delete"
+                    ? "Se eliminarán permanentemente el torneo y todos sus partidos, resultados, grupos, asignaciones, equipos, personas inscriptas, etapas y premios. Esta acción no se puede deshacer."
+                    : t(
+                        saveDialog.target === "details"
+                          ? saveDialog.stage === "success"
+                            ? "tournamentDetailsSaved"
+                            : "confirmTournamentDetails"
+                          : saveDialog.stage === "success"
+                            ? "gameRulesSaved"
+                            : "confirmGameRules",
+                      )
           }
           saving={busy}
           confirmLabel={t("confirm")}
@@ -510,8 +602,10 @@ export default function TournamentAdminDetailPage() {
           onConfirm={() => {
             if (saveDialog.target === "details") {
               void saveTournamentDetails();
-            } else {
+            } else if (saveDialog.target === "gameRules") {
               void saveGameRules();
+            } else {
+              void runLifecycleAction(saveDialog.target);
             }
           }}
         />
@@ -546,7 +640,7 @@ export default function TournamentAdminDetailPage() {
 
   function requestDetailsSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!hasDetailsChanges || busy) return;
+    if (tournamentIsStarted || !hasDetailsChanges || busy) return;
     setError("");
     setNotice("");
     setSaveDialog({ stage: "confirm", target: "details" });
@@ -554,7 +648,7 @@ export default function TournamentAdminDetailPage() {
 
   function requestGameRulesSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!hasGameRuleChanges || busy) return;
+    if (tournamentIsStarted || !hasGameRuleChanges || busy) return;
     setError("");
     setNotice("");
     setSaveDialog({ stage: "confirm", target: "gameRules" });
@@ -564,6 +658,7 @@ export default function TournamentAdminDetailPage() {
     const form = detailsFormRef.current;
     if (
       !hasDetailsChanges ||
+      tournamentIsStarted ||
       busy ||
       !tournament ||
       saveDialog?.stage !== "confirm" ||
@@ -621,6 +716,7 @@ export default function TournamentAdminDetailPage() {
     const form = gameRulesFormRef.current;
     if (
       !hasGameRuleChanges ||
+      tournamentIsStarted ||
       busy ||
       saveDialog?.stage !== "confirm" ||
       saveDialog.target !== "gameRules" ||
@@ -660,8 +756,51 @@ export default function TournamentAdminDetailPage() {
     }
   }
 
+  function requestLifecycleAction(action: "start" | "reset" | "delete") {
+    if (busy) return;
+    setError("");
+    setNotice("");
+    setSaveDialog({ stage: "confirm", target: action });
+  }
+
+  async function runLifecycleAction(
+    action: "start" | "reset" | "delete",
+  ) {
+    if (
+      busy ||
+      saveDialog?.stage !== "confirm" ||
+      saveDialog.target !== action
+    ) {
+      return;
+    }
+
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      if (action === "delete") {
+        await requestTournamentApi(id, "", "DELETE", {});
+        router.replace("/myTournaments");
+        router.refresh();
+        return;
+      }
+
+      await requestTournamentApi(id, "", "POST", { action });
+      await reload();
+      setSaveDialog({ stage: "success", target: action });
+    } catch (reason) {
+      setSaveDialog({
+        stage: "error",
+        target: action,
+        errorMessage: reason instanceof Error ? reason.message : String(reason),
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function generateMatches(randomize: boolean) {
-    if (!tournament) return;
+    if (!tournament || tournament.status !== "draft") return;
     setBusy(true);
     setError("");
     setNotice("");

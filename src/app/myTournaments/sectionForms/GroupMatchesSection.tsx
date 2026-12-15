@@ -40,6 +40,7 @@ type Props = {
   teamsCount: number;
   matches: MatchWithTeams[];
   busy: boolean;
+  started: boolean;
   onGenerateMatches: (randomize: boolean) => Promise<void>;
   onSaved?: () => Promise<void>;
 };
@@ -82,6 +83,7 @@ export default function GroupMatchesSection({
   teamsCount,
   matches,
   busy,
+  started,
   onGenerateMatches,
   onSaved,
 }: Props) {
@@ -157,6 +159,7 @@ export default function GroupMatchesSection({
     [matches],
   );
   const isRandomizeDisabled =
+    started ||
     saving ||
     busy ||
     teams.length === 0 ||
@@ -165,6 +168,7 @@ export default function GroupMatchesSection({
       currentAssignmentsKey === savedAssignmentsKey);
 
   function setGroupTeams(groupId: string, teamIds: string[]) {
+    if (started) return;
     setGroupData((current) =>
       current.map((item) =>
         item.group.id === groupId
@@ -181,6 +185,7 @@ export default function GroupMatchesSection({
   }
 
   function addSelectedTeam(groupId: string) {
+    if (started) return;
     const teamId = selectedTeams[groupId];
     const item = groupData.find((group) => group.group.id === groupId);
     if (!teamId || !item || item.entries.length >= maxTeamsPerGroup) return;
@@ -192,6 +197,7 @@ export default function GroupMatchesSection({
   }
 
   function distributeBalanced() {
+    if (started) return;
     const remaining = shuffled(teams);
     const counts = groupData.map(() => 0);
     const assignments = groupData.map((item) => ({
@@ -211,6 +217,7 @@ export default function GroupMatchesSection({
   }
 
   function openConfirm(action: Exclude<PendingAction, null>) {
+    if (started) return;
     setError("");
     setNotice("");
     setDialogMessage("");
@@ -224,6 +231,7 @@ export default function GroupMatchesSection({
   }
 
   async function executeSaveAssignments() {
+    if (started) return;
     setSaving(true);
     setError("");
     setNotice("");
@@ -255,6 +263,7 @@ export default function GroupMatchesSection({
   }
 
   async function executeClearAssignments() {
+    if (started) return;
     setSaving(true);
     setError("");
     setNotice("");
@@ -299,6 +308,7 @@ export default function GroupMatchesSection({
   }
 
   async function createGroups() {
+    if (started) return;
     setSaving(true);
     setError("");
     try {
@@ -353,7 +363,7 @@ export default function GroupMatchesSection({
           <button
             className="button"
             onClick={() => void createGroups()}
-            disabled={saving || busy}
+            disabled={started || saving || busy}
           >
             <Plus size={16} />
             Crear grupos
@@ -362,7 +372,7 @@ export default function GroupMatchesSection({
       ) : (
         <>
           <div className="fixture-actions">
-            {!hasGeneratedGroupMatches && (
+            {!started && !hasGeneratedGroupMatches && (
               <>
                 <button
                   className="button button-outline"
@@ -388,6 +398,7 @@ export default function GroupMatchesSection({
               disabled={
                 saving ||
                 busy ||
+                started ||
                 !hasAnyAssignments ||
                 currentAssignmentsKey !== savedAssignmentsKey
               }
@@ -403,9 +414,10 @@ export default function GroupMatchesSection({
                 ? matches.filter((match) => match.group_id === group.id)
                 : [];
             const isGroupLocked =
-              entries.length > 0 &&
-              currentAssignmentsKey === savedAssignmentsKey &&
-              groupMatches.length > 0;
+              started ||
+              (entries.length > 0 &&
+                currentAssignmentsKey === savedAssignmentsKey &&
+                groupMatches.length > 0);
             const fixturesAreCollapsed = Boolean(
               collapsedFixtures[group.id],
             );
@@ -455,7 +467,7 @@ export default function GroupMatchesSection({
                             [group.id]: event.target.value,
                           }))
                         }
-                        disabled={entries.length >= maxTeamsPerGroup}
+                        disabled={started || entries.length >= maxTeamsPerGroup}
                       >
                         <option value="">Seleccionar equipo</option>
                         {availableTeams.map((team) => (
@@ -467,7 +479,9 @@ export default function GroupMatchesSection({
                       <button
                         className="button button-outline"
                         onClick={() => addSelectedTeam(group.id)}
-                        disabled={!selectedTeams[group.id] || busy || saving}
+                        disabled={
+                          started || !selectedTeams[group.id] || busy || saving
+                        }
                         aria-label={`Agregar equipo a ${groupLabel(group)}`}
                       >
                         <Plus size={16} />

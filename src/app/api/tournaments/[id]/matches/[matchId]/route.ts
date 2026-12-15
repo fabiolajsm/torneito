@@ -14,7 +14,9 @@ const uuidPattern =
 export async function PATCH(request: Request, context: RouteContext) {
   try {
     const { id, matchId } = await context.params;
-    const authorization = await authorizeTournamentManagement(id);
+    const authorization = await authorizeTournamentManagement(id, {
+      draftOnly: true,
+    });
     if ("response" in authorization) return authorization.response;
     if (!uuidPattern.test(matchId)) {
       return NextResponse.json(

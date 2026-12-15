@@ -50,7 +50,9 @@ export async function GET(_request: Request, context: RouteContext) {
 export async function PATCH(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const authorization = await authorizeTournamentManagement(id);
+    const authorization = await authorizeTournamentManagement(id, {
+      draftOnly: true,
+    });
     if ("response" in authorization) return authorization.response;
     const { tournament, supabase } = authorization;
     let body: unknown;
@@ -224,7 +226,9 @@ function groupCode(index: number) {
 export async function POST(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
-    const authorization = await authorizeTournamentManagement(id);
+    const authorization = await authorizeTournamentManagement(id, {
+      draftOnly: true,
+    });
     if ("response" in authorization) return authorization.response;
     const { tournament, supabase } = authorization;
 

@@ -258,8 +258,49 @@ p {
   color: white;
 }
 
+.button-danger {
+  border-color: #b83b3b;
+  background: #b83b3b;
+}
+
+.button-danger:hover {
+  border-color: #922f2f;
+  background: #922f2f;
+}
+
 .full-width {
   width: 100%;
+}
+
+.tournament-lifecycle-panel,
+.tournament-danger-zone {
+  margin-top: 20px;
+}
+
+.tournament-lifecycle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tournament-danger-zone {
+  border-color: #e6bcbc;
+}
+
+.tournament-danger-zone .eyebrow {
+  color: #a44646;
+}
+
+.dark .tournament-danger-zone {
+  border-color: #704545;
+}
+
+.dark .tournament-danger-zone .eyebrow {
+  color: #f0aaaa;
+}
+
+.save-confirmation p {
+  white-space: pre-line;
 }
 
 .catalog-section {
@@ -2320,6 +2361,15 @@ p {
 
   .admin-page {
     padding-top: 22px;
+  }
+
+  .tournament-lifecycle-actions {
+    flex-direction: column;
+  }
+
+  .tournament-lifecycle-actions .button,
+  .tournament-danger-zone > .button {
+    width: 100%;
   }
 
   .admin-profile-panel {

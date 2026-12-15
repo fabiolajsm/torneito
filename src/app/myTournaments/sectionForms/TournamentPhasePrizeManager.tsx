@@ -29,6 +29,7 @@ type TournamentPhasePrizeManagerProps = {
   teamsCount: number;
   brackets: TournamentBracket[];
   prizes: Prize[];
+  started: boolean;
   onSaved: () => Promise<void>;
 };
 
@@ -99,6 +100,7 @@ export default function TournamentPhasePrizeManager({
   teamsCount,
   brackets,
   prizes,
+  started,
   onSaved,
 }: TournamentPhasePrizeManagerProps) {
   const { t } = useI18n();
@@ -306,7 +308,11 @@ export default function TournamentPhasePrizeManager({
       (prizeId) => !activePrizeIds.has(prizeId),
     ).length;
     setDialogMessage(
-      removedBracketCount
+      started
+        ? removedPrizeCount
+          ? `Se eliminarán ${removedPrizeCount} premio(s).`
+          : "Se guardarán los premios. La estructura de etapas permanecerá bloqueada."
+        : removedBracketCount
         ? `Se eliminarán ${removedBracketCount} etapa(s) y sus premios asociados. También puede afectar partidos y grupos.`
         : removedPrizeCount
           ? `Se eliminarán ${removedPrizeCount} premio(s).`
@@ -346,24 +352,30 @@ export default function TournamentPhasePrizeManager({
     try {
       for (const [phaseIndex, phase] of committedPhases.entries()) {
         let bracketId = phase.bracketId;
-        if (!bracketId) {
-          const result = await requestApi("brackets", "POST", {
-            name: phase.title.trim(),
-          });
-          if (!result.bracket?.id) {
-            throw new Error("No se recibió la etapa creada.");
+        if (started) {
+          if (!bracketId) {
+            throw new Error("No se encontró una etapa guardada para el premio.");
           }
-          bracketId = result.bracket.id;
-          phase.bracketId = bracketId;
-          persistedBracketIds.current.add(bracketId);
-        }
+        } else {
+          if (!bracketId) {
+            const result = await requestApi("brackets", "POST", {
+              name: phase.title.trim(),
+            });
+            if (!result.bracket?.id) {
+              throw new Error("No se recibió la etapa creada.");
+            }
+            bracketId = result.bracket.id;
+            phase.bracketId = bracketId;
+            persistedBracketIds.current.add(bracketId);
+          }
 
-        await requestApi("brackets", "PATCH", {
-          bracket_id: bracketId,
-          name: phase.title.trim(),
-          qualifiers_count: Number(phase.qualifiersCount),
-          order_index: phaseIndex,
-        });
+          await requestApi("brackets", "PATCH", {
+            bracket_id: bracketId,
+            name: phase.title.trim(),
+            qualifiers_count: Number(phase.qualifiersCount),
+            order_index: phaseIndex,
+          });
+        }
 
         for (const award of phase.awards) {
           if (award.prizeId) {
@@ -397,9 +409,11 @@ export default function TournamentPhasePrizeManager({
         await requestApi("prizes", "DELETE", { prize_id: prizeId });
         persistedPrizeIds.current.delete(prizeId);
       }
-      for (const bracketId of bracketsToDelete) {
-        await requestApi("brackets", "DELETE", { bracket_id: bracketId });
-        persistedBracketIds.current.delete(bracketId);
+      if (!started) {
+        for (const bracketId of bracketsToDelete) {
+          await requestApi("brackets", "DELETE", { bracket_id: bracketId });
+          persistedBracketIds.current.delete(bracketId);
+        }
       }
 
       setPhases(committedPhases);
@@ -432,9 +446,9 @@ export default function TournamentPhasePrizeManager({
         </div>
       </div>
       <p>
-        Definí las etapas en orden: cada una debe tener menos equipos que la
-        anterior. Cada etapa puede incluir uno o más premios y los cambios se
-        guardan juntos.
+        {started
+          ? "El torneo está iniciado. La estructura de etapas está bloqueada; solo podés editar sus premios."
+          : "Definí las etapas en orden: cada una debe tener menos equipos que la anterior. Cada etapa puede incluir uno o más premios y los cambios se guardan juntos."}
       </p>
       {error && <p className="notice notice-error">{error}</p>}
 
@@ -460,7 +474,7 @@ export default function TournamentPhasePrizeManager({
                     aria-label={`Subir etapa ${phase.title || index + 1}`}
                     className="text-button"
                     type="button"
-                    disabled={saving || index === 0}
+                    disabled={started || saving || index === 0}
                     onClick={() => movePhase(index, -1)}
                   >
                     <ArrowUp size={15} />
@@ -470,7 +484,7 @@ export default function TournamentPhasePrizeManager({
                     aria-label={`Bajar etapa ${phase.title || index + 1}`}
                     className="text-button"
                     type="button"
-                    disabled={saving || index === phases.length - 1}
+                    disabled={started || saving || index === phases.length - 1}
                     onClick={() => movePhase(index, 1)}
                   >
                     <ArrowDown size={15} />
@@ -485,6 +499,7 @@ export default function TournamentPhasePrizeManager({
                     maxLength={120}
                     required
                     value={phase.title}
+                    disabled={started}
                     onChange={(event) =>
                       updatePhase(phase.id, { title: event.target.value })
                     }
@@ -498,6 +513,7 @@ export default function TournamentPhasePrizeManager({
                     max={maxTeamsForPhase}
                     required
                     value={phase.qualifiersCount}
+                    disabled={started}
                     onChange={(event) =>
                       updatePhase(phase.id, {
                         qualifiersCount: Number(event.target.value),
@@ -553,6 +569,7 @@ export default function TournamentPhasePrizeManager({
                       aria-label={`Quitar premio ${award.title || awardIndex + 1}`}
                       className="icon-button"
                       type="button"
+                      disabled={saving}
                       onClick={() => removeDraftAward(phase, award.id)}
                     >
                       <X size={15} />
@@ -564,6 +581,7 @@ export default function TournamentPhasePrizeManager({
                 <button
                   className="text-button"
                   type="button"
+                  disabled={saving}
                   onClick={() => addAward(phase)}
                 >
                   <Plus size={15} />
@@ -572,6 +590,7 @@ export default function TournamentPhasePrizeManager({
                 <button
                   className="text-button"
                   type="button"
+                  disabled={started || saving}
                   onClick={() => removeDraftPhase(phase.id)}
                 >
                   <X size={15} />
@@ -585,6 +604,7 @@ export default function TournamentPhasePrizeManager({
           <button
             className="button button-outline"
             type="button"
+            disabled={started || saving}
             onClick={addPhase}
           >
             <Plus size={16} />

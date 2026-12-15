@@ -11,7 +11,6 @@ import {
 import StatusBadge from "@/components/StatusBadge";
 import { useI18n } from "@/lib/i18n";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import { getTournamentStatus } from "@/lib/tournament-lifecycle";
 import type { Sport, Tournament } from "@/types/database";
 
 type CatalogItem = Pick<
@@ -57,7 +56,6 @@ export default function HomePage() {
             (row) =>
               ({
                 ...row,
-                status: getTournamentStatus(row.tournament_date),
                 sport: (Array.isArray(row.sport)
                   ? row.sport[0]
                   : row.sport) as Sport,

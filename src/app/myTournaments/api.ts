@@ -4,7 +4,7 @@ import type { PersonDraft } from "./types";
 export async function requestTournamentApi(
   tournamentId: string,
   resource: string,
-  method: "POST" | "PATCH",
+  method: "POST" | "PATCH" | "DELETE",
   payload: Record<string, unknown>,
 ) {
   const suffix = resource ? `/${resource}` : "";

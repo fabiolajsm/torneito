@@ -51,6 +51,7 @@ export default function TournamentRegistrations({
   minPlayersPerTeam,
   maxPlayersPerTeam,
   groupAssignmentsExist,
+  started,
   onSaved,
 }: TournamentRegistrationsProps) {
   const { t } = useI18n();
@@ -70,6 +71,7 @@ export default function TournamentRegistrations({
   const [loadingTeamId, setLoadingTeamId] = useState<string | null>(null);
   const [teamAction, setTeamAction] = useState<TeamAction>(null);
   const nextId = useRef(0);
+  const teamStructureLocked = groupAssignmentsExist || started;
 
   const refreshPeople = useCallback(async () => {
     setPeople(await fetchUnassignedPeople(tournamentId));
@@ -94,14 +96,22 @@ export default function TournamentRegistrations({
   }, [tournamentId]);
 
   useEffect(() => {
-    if (!groupAssignmentsExist) return;
+    if (!teamStructureLocked) return;
     setSelectedIds([]);
     setTeamEdit(null);
+    if (started) {
+      setPersonEdit(null);
+      setPendingPeople([]);
+      setDraftTeams([]);
+      setNewPerson(emptyPerson());
+      setTeamAction(null);
+      setDialog(null);
+    }
     if (teamAction?.kind === "edit" || teamAction?.kind === "delete") {
       setTeamAction(null);
       setDialog(null);
     }
-  }, [groupAssignmentsExist, teamAction]);
+  }, [groupAssignmentsExist, started, teamAction, teamStructureLocked]);
 
   const assignedIds = useMemo(
     () => new Set(draftTeams.flatMap((team) => team.participantIds)),
@@ -120,7 +130,7 @@ export default function TournamentRegistrations({
     [selectedIds, availablePeople],
   );
   const canCreateTeam =
-    !groupAssignmentsExist &&
+    !teamStructureLocked &&
     selectedPeople.length >= minPlayersPerTeam &&
     selectedPeople.length <= maxPlayersPerTeam &&
     teamSlotsRemaining > 0;
@@ -197,11 +207,15 @@ export default function TournamentRegistrations({
         className="stack-form registration-person-form"
         onSubmit={addPerson}
       >
-        <PersonFields value={newPerson} onChange={setNewPerson} />
+        <PersonFields
+          value={newPerson}
+          onChange={setNewPerson}
+          disabled={started}
+        />
         <button
           className="button button-outline"
           type="submit"
-          disabled={busy || loadingPeople}
+          disabled={started || busy || loadingPeople}
         >
           <Plus size={16} />
           {t("registrationAddPerson")}
@@ -220,7 +234,7 @@ export default function TournamentRegistrations({
               <button
                 className="text-button"
                 type="button"
-                disabled={busy}
+                disabled={started || busy}
                 onClick={() =>
                   setPendingPeople((current) =>
                     current.filter((item) => item.id !== person.id),
@@ -235,7 +249,7 @@ export default function TournamentRegistrations({
             className="button registration-save-button"
             type="button"
             onClick={() => void savePendingPeople()}
-            disabled={busy || loadingPeople}
+            disabled={started || busy || loadingPeople}
           >
             <Save size={16} />
             {busy ? t("saving") : t("registrationSavePeople")}
@@ -263,12 +277,13 @@ export default function TournamentRegistrations({
                     value={personEdit}
                     onChange={setPersonEdit}
                     nameLabel={t("name")}
+                    disabled={started}
                   />
                   <div className="registration-team-actions">
                     <button
                       className="button"
                       type="button"
-                      disabled={busy}
+                      disabled={started || busy}
                       onClick={requestPersonUpdate}
                     >
                       <Save size={16} />
@@ -277,7 +292,7 @@ export default function TournamentRegistrations({
                     <button
                       className="button button-outline"
                       type="button"
-                      disabled={busy}
+                      disabled={started || busy}
                       onClick={() => setPersonEdit(null)}
                     >
                       {t("cancel")}
@@ -291,7 +306,7 @@ export default function TournamentRegistrations({
                     type="checkbox"
                     checked={selectedIds.includes(person.id)}
                     onChange={() => togglePerson(person.id)}
-                    disabled={groupAssignmentsExist}
+                    disabled={teamStructureLocked}
                   />
                   <label htmlFor={person.id}>
                     <strong>{person.full_name}</strong>
@@ -303,7 +318,7 @@ export default function TournamentRegistrations({
                     <button
                       className="text-button"
                       type="button"
-                      disabled={busy}
+                      disabled={started || busy}
                       onClick={() => {
                         setError("");
                         setPersonEdit({ ...person });
@@ -315,7 +330,7 @@ export default function TournamentRegistrations({
                     <button
                       className="text-button registration-delete-person"
                       type="button"
-                      disabled={busy}
+                      disabled={started || busy}
                       onClick={() =>
                         openConfirm({
                           kind: "delete-person",
@@ -340,7 +355,7 @@ export default function TournamentRegistrations({
               maxLength={120}
               value={teamName}
               onChange={(e) => setTeamName(e.target.value)}
-              disabled={groupAssignmentsExist}
+              disabled={teamStructureLocked}
             />
           </label>
           <p className="quiet-count">
@@ -352,7 +367,7 @@ export default function TournamentRegistrations({
             className="button button-outline"
             type="button"
             onClick={createTeam}
-            disabled={!canCreateTeam || busy}
+            disabled={!canCreateTeam || busy || started}
           >
             <Users size={16} />
             {t("registrationGroupSelectedPeople")}
@@ -402,7 +417,7 @@ export default function TournamentRegistrations({
             className="button registration-save-button"
             type="button"
             onClick={() => openConfirm(null)}
-            disabled={busy || groupAssignmentsExist}
+            disabled={busy || teamStructureLocked}
           >
             <Save size={16} />
             {t("registrationSave")}
@@ -413,7 +428,7 @@ export default function TournamentRegistrations({
       {teams.length > 0 && (
         <div className="registered-teams admin-team-list">
           {teams.map((team, index) =>
-            teamEdit?.teamId === team.id && !groupAssignmentsExist ? (
+            teamEdit?.teamId === team.id && !teamStructureLocked ? (
               <form
                 className="registration-team-editor stack-form"
                 key={team.id}
@@ -498,7 +513,7 @@ export default function TournamentRegistrations({
                     className="text-button"
                     type="button"
                     disabled={
-                      groupAssignmentsExist ||
+                      teamStructureLocked ||
                       busy ||
                       loadingTeamId === team.id
                     }
@@ -512,7 +527,7 @@ export default function TournamentRegistrations({
                   <button
                     className="text-button registration-delete-person"
                     type="button"
-                    disabled={groupAssignmentsExist || busy}
+                    disabled={teamStructureLocked || busy}
                     onClick={() =>
                       openConfirm({ kind: "delete", teamId: team.id })
                     }
@@ -592,6 +607,7 @@ export default function TournamentRegistrations({
 
   function addPerson(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (started) return;
     const validationError = validatePerson(newPerson);
     if (validationError) {
       setError(validationError);
@@ -611,7 +627,7 @@ export default function TournamentRegistrations({
   }
 
   async function savePendingPeople() {
-    if (!pendingPeople.length || busy) return;
+    if (started || !pendingPeople.length || busy) return;
     setBusy(true);
     setError("");
     const saved: PersonDraft[] = [];
@@ -661,7 +677,12 @@ export default function TournamentRegistrations({
   }
 
   function deletePersonAction() {
-    if (dialog !== "confirm" || teamAction?.kind !== "delete-person") return;
+    if (
+      started ||
+      dialog !== "confirm" ||
+      teamAction?.kind !== "delete-person"
+    )
+      return;
     const targetPersonId = teamAction.personId;
     void runAction(
       async () => {
@@ -680,7 +701,7 @@ export default function TournamentRegistrations({
   }
 
   function requestPersonUpdate() {
-    if (!personEdit || busy) return;
+    if (started || !personEdit || busy) return;
     const validationError = validatePerson(personEdit, personEdit.id);
     if (validationError) {
       setError(validationError);
@@ -693,6 +714,7 @@ export default function TournamentRegistrations({
     if (
       dialog !== "confirm" ||
       teamAction?.kind !== "edit-person" ||
+      started ||
       !personEdit
     ) {
       return;
@@ -713,7 +735,7 @@ export default function TournamentRegistrations({
   }
 
   function togglePerson(personId: string) {
-    if (groupAssignmentsExist) return;
+    if (teamStructureLocked) return;
     setSelectedIds((current) =>
       current.includes(personId)
         ? current.filter((id) => id !== personId)
@@ -722,7 +744,7 @@ export default function TournamentRegistrations({
   }
 
   function createTeam() {
-    if (!canCreateTeam || groupAssignmentsExist) return;
+    if (!canCreateTeam || teamStructureLocked) return;
     setDraftTeams((current) => [
       ...current,
       {
@@ -737,7 +759,7 @@ export default function TournamentRegistrations({
   }
 
   async function beginEditTeam(teamId: string) {
-    if (groupAssignmentsExist) return;
+    if (teamStructureLocked) return;
     setLoadingTeamId(teamId);
     setError("");
     try {
@@ -752,7 +774,7 @@ export default function TournamentRegistrations({
 
   function saveTeamUpdate() {
     if (
-      groupAssignmentsExist ||
+      teamStructureLocked ||
       dialog !== "confirm" ||
       teamAction?.kind !== "edit" ||
       !teamEdit
@@ -776,7 +798,7 @@ export default function TournamentRegistrations({
 
   function deleteTeamAction() {
     if (
-      groupAssignmentsExist ||
+      teamStructureLocked ||
       dialog !== "confirm" ||
       teamAction?.kind !== "delete"
     )
@@ -813,7 +835,7 @@ export default function TournamentRegistrations({
 
   function saveRegistrations() {
     if (
-      groupAssignmentsExist ||
+      teamStructureLocked ||
       dialog !== "confirm" ||
       teamAction ||
       !draftTeams.length
@@ -857,11 +879,13 @@ function PersonFields({
   onChange,
   nameLabel,
   required = true,
+  disabled = false,
 }: {
   value: PersonDraft;
   onChange: (next: PersonDraft) => void;
   nameLabel?: string;
   required?: boolean;
+  disabled?: boolean;
 }) {
   const { t } = useI18n();
 
@@ -872,6 +896,7 @@ function PersonFields({
         <input
           required={required}
           maxLength={120}
+          disabled={disabled}
           value={value.full_name}
           onChange={(e) => onChange({ ...value, full_name: e.target.value })}
         />
@@ -882,6 +907,7 @@ function PersonFields({
           type="number"
           min="1"
           max="150"
+          disabled={disabled}
           value={value.age}
           onChange={(e) => onChange({ ...value, age: e.target.value })}
         />
@@ -890,6 +916,7 @@ function PersonFields({
         {t("registrationContactOptional")}
         <input
           maxLength={500}
+          disabled={disabled}
           value={value.contact}
           onChange={(e) => onChange({ ...value, contact: e.target.value })}
         />

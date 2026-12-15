@@ -1,7 +1,12 @@
 import { SaveDialogStage } from "@/components/SaveConfirmationDialog";
 import type { TeamWithParticipants } from "@/types/database";
 
-export type TournamentSaveTarget = "details" | "gameRules";
+export type TournamentSaveTarget =
+  | "details"
+  | "gameRules"
+  | "start"
+  | "reset"
+  | "delete";
 export type TournamentSaveDialog = {
   stage: SaveDialogStage;
   target: TournamentSaveTarget;
@@ -41,5 +46,6 @@ export type TournamentRegistrationsProps = {
   minPlayersPerTeam: number;
   maxPlayersPerTeam: number;
   groupAssignmentsExist: boolean;
+  started: boolean;
   onSaved: () => Promise<void>;
 };

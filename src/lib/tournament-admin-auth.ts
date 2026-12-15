@@ -8,7 +8,10 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export async function authorizeTournamentManagement(tournamentId: string) {
+export async function authorizeTournamentManagement(
+  tournamentId: string,
+  { draftOnly = false }: { draftOnly?: boolean } = {},
+) {
   if (!uuidPattern.test(tournamentId)) {
     return {
       response: NextResponse.json(
@@ -42,7 +45,7 @@ export async function authorizeTournamentManagement(tournamentId: string) {
   const { data: tournament, error } = await supabase
     .from("tournaments")
     .select(
-      "id, user_id, teams_count, min_players_per_team, max_players_per_team, has_group_stage, groups_count, qualifiers_per_group",
+      "id, user_id, teams_count, min_players_per_team, max_players_per_team, has_group_stage, groups_count, qualifiers_per_group, status",
     )
     .eq("id", tournamentId)
     .maybeSingle();
@@ -65,6 +68,18 @@ export async function authorizeTournamentManagement(tournamentId: string) {
       response: NextResponse.json(
         { error: "No tenés permiso para administrar este torneo." },
         { status: 403 },
+      ),
+    };
+  }
+
+  if (draftOnly && tournament.status !== "draft") {
+    return {
+      response: NextResponse.json(
+        {
+          error:
+            "El torneo ya inició. Solo se pueden editar los premios, resetearlo o eliminarlo.",
+        },
+        { status: 409 },
       ),
     };
   }
