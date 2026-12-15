@@ -1741,18 +1741,11 @@ p {
   margin-top: 15px;
 }
 
-.admin-match-row {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-}
-
 .match-edit-selects {
   display: grid;
   grid-template-columns: 1fr 28px 1fr;
   align-items: center;
   gap: 7px;
-  margin-top: 8px;
   text-align: center;
   font-size: 10px;
   color: var(--muted);
@@ -1761,6 +1754,329 @@ p {
 .match-edit-selects select {
   height: 35px;
   font-size: 10px;
+}
+
+.group-overview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.group-overview-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.group-overview-header {
+  min-height: 61px;
+  padding: 11px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.group-overview-identity {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.group-overview-code {
+  width: 29px;
+  height: 29px;
+  flex: 0 0 29px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #fde9eb;
+  color: #b94f60;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.group-overview-card:nth-child(4n + 2) .group-overview-code {
+  background: var(--lilac);
+  color: var(--lilac-ink);
+}
+
+.group-overview-card:nth-child(4n + 3) .group-overview-code {
+  background: #e6efff;
+  color: #5576b5;
+}
+
+.group-overview-card:nth-child(4n) .group-overview-code {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.dark .group-overview-card:nth-child(4n + 1) .group-overview-code {
+  background: #472e35;
+  color: #f1a6b0;
+}
+
+.dark .group-overview-card:nth-child(4n + 3) .group-overview-code {
+  background: #2b3850;
+  color: #a9c1f3;
+}
+
+.group-overview-title {
+  min-width: 0;
+}
+
+.group-overview-title .eyebrow {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 7px;
+  letter-spacing: 1px;
+}
+
+.group-overview-title h3 {
+  overflow: hidden;
+  margin: 0;
+  font: 650 13px/1.2 Manrope, sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.group-complete {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  color: var(--green);
+  background: var(--green-soft);
+  font-size: 8px;
+  font-weight: 600;
+}
+
+.group-overview-assigned {
+  padding: 13px 15px 15px;
+}
+
+.group-assigned-heading,
+.group-assigned-heading > div {
+  display: flex;
+  align-items: center;
+}
+
+.group-assigned-heading {
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.group-assigned-heading > div {
+  gap: 5px;
+}
+
+.group-assigned-count {
+  font-size: 8px;
+}
+
+.group-add-team {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.group-add-team select {
+  min-width: 0;
+  height: 35px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 10px;
+}
+
+.group-add-team .button {
+  min-width: 36px;
+  min-height: 35px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.group-team-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.group-team-row {
+  min-height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 9px;
+}
+
+.group-team-row .team-display {
+  min-width: 0;
+  font-size: 9px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.group-remove-team {
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 5px;
+  color: var(--muted);
+  background: var(--surface-soft);
+  font-size: 9px;
+}
+
+.group-remove-team:hover {
+  color: var(--ink);
+}
+
+.group-fixtures {
+  border-top: 1px solid var(--line);
+}
+
+.group-fixtures-heading,
+.group-fixtures-heading > div {
+  display: flex;
+  align-items: center;
+}
+
+.group-fixtures-heading {
+  min-height: 39px;
+  padding: 0 14px;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  background: var(--surface-soft);
+}
+
+.group-fixtures-heading > div {
+  gap: 6px;
+  font-size: 9px;
+}
+
+.group-fixtures-heading > div > svg:first-child {
+  color: var(--green);
+}
+
+.group-fixtures-toggle {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: var(--muted);
+  background: transparent;
+}
+
+.group-fixtures-toggle:hover {
+  color: var(--ink);
+  background: var(--line);
+}
+
+.group-fixtures-toggle:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.group-fixtures-count {
+  padding: 2px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  background: var(--surface);
+  font-size: 7px;
+}
+
+.group-fixtures-body {
+  padding: 0 14px 10px;
+}
+
+.group-fixtures-columns {
+  min-height: 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  color: var(--muted);
+  font-size: 6px;
+  letter-spacing: 1px;
+}
+
+.group-fixtures-columns span:last-child {
+  text-align: right;
+}
+
+.group-fixture-list {
+  display: grid;
+}
+
+.group-fixture-row {
+  min-height: 40px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  border-bottom: 1px solid var(--line);
+}
+
+.group-fixture-team {
+  min-width: 0;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.group-fixture-team .team-display {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.group-fixture-team-b {
+  text-align: right;
+}
+
+.group-fixture-vs {
+  color: var(--muted);
+  font-size: 7px;
+  text-align: center;
+}
+
+.group-fixtures-footer {
+  min-height: 23px;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 7px;
+}
+
+.group-fixtures-footer > span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+@media (min-width: 700px) {
+  .group-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .simple-list {

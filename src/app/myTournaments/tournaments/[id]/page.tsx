@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Dices, Plus, Save, Users } from "lucide-react";
+import { ArrowLeft, Save, Users } from "lucide-react";
 import TournamentRegistrations from "@/app/myTournaments/sectionForms/TournamentRegistrations";
 import TournamentPhasePrizeManager from "@/app/myTournaments/sectionForms/TournamentPhasePrizeManager";
-import TeamDisplay from "@/components/TeamDisplay";
+import GroupMatchesSection from "@/app/myTournaments/sectionForms/GroupMatchesSection";
 import { fetchMatches, fetchTournamentBundle } from "@/lib/tournament-data";
 import { getSupabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -56,6 +56,7 @@ export default function TournamentAdminDetailPage() {
   const [groupsCount, setGroupsCount] = useState(2);
   const [groupNames, setGroupNames] = useState<string[]>([]);
   const [qualifiersPerGroup, setQualifiersPerGroup] = useState(2);
+  const [groupAssignmentsExist, setGroupAssignmentsExist] = useState(false);
   const [hasDetailsChanges, setHasDetailsChanges] = useState(false);
   const [hasGameRuleChanges, setHasGameRuleChanges] = useState(false);
   const [detailsFormRevision, setDetailsFormRevision] = useState(0);
@@ -77,10 +78,22 @@ export default function TournamentAdminDetailPage() {
     const { user } = (await sessionResponse.json()) as {
       user: { id: string; role: "ADMIN" | "SUPERADMIN" };
     };
-    const [bundle, matchRows] = await Promise.all([
+    const [bundle, matchRows, groupsResponse] = await Promise.all([
       fetchTournamentBundle(id),
       fetchMatches(id),
+      fetch(`/api/tournaments/${encodeURIComponent(id)}/groups`, {
+        cache: "no-store",
+      }),
     ]);
+    const groupsResult = (await groupsResponse.json()) as {
+      groups?: Array<{ entries?: unknown[] }>;
+      error?: string;
+    };
+    if (!groupsResponse.ok) {
+      throw new Error(
+        groupsResult.error || "No se pudieron verificar las asignaciones de grupos.",
+      );
+    }
     if (bundle.user_id !== user.id && user.role !== "SUPERADMIN")
       throw new Error("No tienes permiso para administrar este torneo.");
     const { data: pinData, error: pinError } = await supabase
@@ -91,6 +104,10 @@ export default function TournamentAdminDetailPage() {
     if (pinError) throw pinError;
     setRefereePin(pinData.referee_pin);
     setTournament(bundle);
+    setGroupAssignmentsExist(
+      groupsResult.groups?.some((group) => (group.entries?.length ?? 0) > 0) ??
+        false,
+    );
     setIncludeGroupStage(bundle.has_group_stage);
     const nextGroupsCount =
       bundle.groups_count || Math.max(2, Math.ceil(bundle.teams_count / 4));
@@ -117,7 +134,12 @@ export default function TournamentAdminDetailPage() {
     const form = detailsFormRef.current;
     if (!tournament || !form) return;
     const values = new FormData(form);
-    const hasGroupStage = values.get("has_group_stage") === "on";
+    const hasGroupStage = groupAssignmentsExist
+      ? tournament.has_group_stage
+      : values.get("has_group_stage") === "on";
+    const valuesGroupsCount = groupAssignmentsExist
+      ? tournament.groups_count
+      : Number(values.get("groups_count"));
     const savedGroupNames = normalizedGroupNames(
       tournament.groups_count,
       tournament.groups?.length
@@ -125,19 +147,24 @@ export default function TournamentAdminDetailPage() {
         : groupNamesForCount(tournament.groups_count),
     );
     const detailsGroupNames = normalizedGroupNames(
-      Number(values.get("groups_count")),
-      groupNames,
+      valuesGroupsCount,
+      groupAssignmentsExist ? savedGroupNames : groupNames,
     );
+    const valuesQualifiersPerGroup = groupAssignmentsExist
+      ? tournament.qualifiers_per_group
+      : Number(values.get("qualifiers_per_group"));
+    const valuesTeamsCount = groupAssignmentsExist
+      ? tournament.teams_count
+      : Number(values.get("teams_count"));
     setHasDetailsChanges(
       String(values.get("name") ?? "").trim() !== tournament.name ||
         String(values.get("tournament_date") ?? "") !==
           tournament.tournament_date ||
-        Number(values.get("teams_count")) !== tournament.teams_count ||
+        valuesTeamsCount !== tournament.teams_count ||
         hasGroupStage !== tournament.has_group_stage ||
         (hasGroupStage &&
-          (Number(values.get("groups_count")) !== tournament.groups_count ||
-            Number(values.get("qualifiers_per_group")) !==
-              tournament.qualifiers_per_group ||
+          (valuesGroupsCount !== tournament.groups_count ||
+            valuesQualifiersPerGroup !== tournament.qualifiers_per_group ||
             detailsGroupNames.some(
               (name, index) => name !== savedGroupNames[index],
             ) ||
@@ -148,6 +175,7 @@ export default function TournamentAdminDetailPage() {
     groupNames,
     groupsCount,
     includeGroupStage,
+    groupAssignmentsExist,
     qualifiersPerGroup,
     tournament,
   ]);
@@ -235,6 +263,7 @@ export default function TournamentAdminDetailPage() {
                   type="number"
                   min="2"
                   defaultValue={tournament.teams_count}
+                  disabled={groupAssignmentsExist}
                 />
               </label>
               <label className="checkbox-row wide-field">
@@ -242,6 +271,7 @@ export default function TournamentAdminDetailPage() {
                   name="has_group_stage"
                   type="checkbox"
                   checked={includeGroupStage}
+                  disabled={groupAssignmentsExist}
                   onChange={(event) =>
                     setIncludeGroupStage(event.target.checked)
                   }
@@ -259,6 +289,7 @@ export default function TournamentAdminDetailPage() {
                       max={tournament.teams_count}
                       required
                       value={groupsCount}
+                      disabled={groupAssignmentsExist}
                       onChange={(event) => {
                         const nextCount = event.currentTarget.valueAsNumber;
                         if (Number.isFinite(nextCount)) {
@@ -279,6 +310,7 @@ export default function TournamentAdminDetailPage() {
                       max={tournament.teams_count}
                       required
                       value={qualifiersPerGroup}
+                      disabled={groupAssignmentsExist}
                       onChange={(event) =>
                         setQualifiersPerGroup(Number(event.target.value))
                       }
@@ -291,6 +323,7 @@ export default function TournamentAdminDetailPage() {
                         name="group_names"
                         type="text"
                         value={name}
+                        disabled={groupAssignmentsExist}
                         onChange={(event) =>
                           setGroupNames((current) =>
                             current.map((groupName, currentIndex) =>
@@ -321,6 +354,7 @@ export default function TournamentAdminDetailPage() {
             teamsCount={tournament.teams_count}
             minPlayersPerTeam={tournament.min_players_per_team}
             maxPlayersPerTeam={tournament.max_players_per_team}
+            groupAssignmentsExist={groupAssignmentsExist}
             onSaved={reload}
           />
 
@@ -332,100 +366,16 @@ export default function TournamentAdminDetailPage() {
             onSaved={reload}
           />
 
-          <section className="panel admin-panel">
-            <span className="eyebrow">FIXTURE</span>
-            <h2>Fases y cruces</h2>
-            {tournament.has_group_stage && (
-              <div className="fixture-actions">
-                <button
-                  className="button button-outline"
-                  onClick={createGroupsAndAssign}
-                  disabled={busy || Boolean(tournament.groups?.length)}
-                >
-                  <Users size={16} />
-                  Crear grupos y asignar equipos
-                </button>
-              </div>
-            )}
-            <div className="fixture-actions">
-              <button
-                className="button button-outline"
-                onClick={() => generateMatches(false)}
-                disabled={busy}
-              >
-                <Plus size={16} />
-                Generar partidos
-              </button>
-              <button
-                className="button"
-                onClick={() => generateMatches(true)}
-                disabled={busy}
-              >
-                <Dices size={16} />
-                Sortear cruces
-              </button>
-            </div>
-            <div className="admin-match-list">
-              {matches.map((match) => (
-                <div className="admin-match-row" key={match.id}>
-                  <span className="eyebrow">{match.round_name}</span>
-                  {match.status === "SCHEDULED" ? (
-                    <div className="match-edit-selects">
-                      <select
-                        aria-label="Equipo A"
-                        value={match.team_a_id ?? ""}
-                        onChange={(event) =>
-                          void changeMatch(
-                            match.id,
-                            "team_a_id",
-                            event.target.value,
-                          )
-                        }
-                      >
-                        <option value="">Equipo A</option>
-                        {tournament.teams.map((team) => (
-                          <option key={team.id} value={team.id}>
-                            {team.name ||
-                              team.participants
-                                .map((p) => p.full_name)
-                                .join(" / ")}
-                          </option>
-                        ))}
-                      </select>
-                      <span>vs</span>
-                      <select
-                        aria-label="Equipo B"
-                        value={match.team_b_id ?? ""}
-                        onChange={(event) =>
-                          void changeMatch(
-                            match.id,
-                            "team_b_id",
-                            event.target.value,
-                          )
-                        }
-                      >
-                        <option value="">Equipo B</option>
-                        {tournament.teams.map((team) => (
-                          <option key={team.id} value={team.id}>
-                            {team.name ||
-                              team.participants
-                                .map((p) => p.full_name)
-                                .join(" / ")}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  ) : (
-                    <div className="match-edit-selects">
-                      <TeamDisplay team={match.team_a} />
-                      <span>vs</span>
-                      <TeamDisplay team={match.team_b} />
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
+          <GroupMatchesSection
+            tournamentId={id}
+            groups={tournament.groups ?? []}
+            teams={tournament.teams}
+            teamsCount={tournament.teams_count}
+            matches={matches}
+            busy={busy}
+            onGenerateMatches={generateMatches}
+            onSaved={reload}
+          />
         </div>
         <aside className="admin-side-column">
           <section className="panel admin-panel">
@@ -614,6 +564,7 @@ export default function TournamentAdminDetailPage() {
     if (
       !hasDetailsChanges ||
       busy ||
+      !tournament ||
       saveDialog?.stage !== "confirm" ||
       saveDialog.target !== "details" ||
       !form
@@ -622,24 +573,37 @@ export default function TournamentAdminDetailPage() {
     }
     setBusy(true);
     const values = new FormData(form);
-    const hasGroupStage = values.get("has_group_stage") === "on";
+    const hasGroupStage = groupAssignmentsExist
+      ? tournament.has_group_stage
+      : values.get("has_group_stage") === "on";
+    const teamsCount = groupAssignmentsExist
+      ? tournament.teams_count
+      : Number(values.get("teams_count"));
+    const configuredGroupsCount = groupAssignmentsExist
+      ? tournament.groups_count
+      : Number(values.get("groups_count"));
+    const configuredQualifiersPerGroup = groupAssignmentsExist
+      ? tournament.qualifiers_per_group
+      : Number(values.get("qualifiers_per_group"));
+    const configuredGroupNames = groupAssignmentsExist
+      ? normalizedGroupNames(
+          tournament.groups_count,
+          tournament.groups?.map((group) => group.name) ??
+            groupNamesForCount(tournament.groups_count),
+        )
+      : normalizedGroupNames(configuredGroupsCount, groupNames);
     try {
       await requestTournamentApi(id, "", "PATCH", {
         section: "details",
         name: String(values.get("name")).trim(),
         tournament_date: String(values.get("tournament_date")),
-        teams_count: Number(values.get("teams_count")),
+        teams_count: teamsCount,
         has_group_stage: hasGroupStage,
-        groups_count: hasGroupStage ? Number(values.get("groups_count")) : 0,
+        groups_count: hasGroupStage ? configuredGroupsCount : 0,
         qualifiers_per_group: hasGroupStage
-          ? Number(values.get("qualifiers_per_group"))
+          ? configuredQualifiersPerGroup
           : 0,
-        group_names: hasGroupStage
-          ? normalizedGroupNames(
-              Number(values.get("groups_count")),
-              groupNames,
-            )
-          : [],
+        group_names: hasGroupStage ? configuredGroupNames : [],
       });
       await reload();
       setSaveDialog({ stage: "success", target: "details" });
@@ -697,35 +661,6 @@ export default function TournamentAdminDetailPage() {
     }
   }
 
-  async function createGroupsAndAssign() {
-    if (!tournament || !tournament.has_group_stage) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      if (tournament.groups_count < 1)
-        throw new Error(
-          "Configura al menos un grupo antes de asignar equipos.",
-        );
-      if (tournament.groups?.length)
-        throw new Error(
-          "Ya existen grupos. Para evitar perder resultados no se reemplazan automáticamente.",
-        );
-      await requestTournamentApi(id, "groups", "POST", {
-        group_names: normalizedGroupNames(
-          tournament.groups_count,
-          groupNames,
-        ),
-      });
-      await reload();
-      setNotice("Grupos y asignaciones creados.");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function generateMatches(randomize: boolean) {
     if (!tournament) return;
     setBusy(true);
@@ -734,9 +669,10 @@ export default function TournamentAdminDetailPage() {
     try {
       await requestTournamentApi(id, "matches", "POST", { randomize });
       await reload();
-      setNotice(randomize ? "Cruces sorteados." : "Partidos generados.");
+      setNotice("Asignaciones guardadas y partidos generados exitosamente.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : String(reason));
+      throw reason instanceof Error ? reason : new Error(String(reason));
     } finally {
       setBusy(false);
     }

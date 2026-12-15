@@ -142,9 +142,10 @@ export async function POST(request: Request, context: RouteContext) {
       if (entriesError) throw entriesError;
 
       for (const group of groups) {
-        const groupTeams = (entries ?? [])
+        let groupTeams = (entries ?? [])
           .filter((entry) => entry.group_id === group.id)
           .map((entry) => entry.team_id);
+        if (randomize) groupTeams = shuffle(groupTeams);
         for (let first = 0; first < groupTeams.length; first++) {
           for (let second = first + 1; second < groupTeams.length; second++) {
             payload.push({

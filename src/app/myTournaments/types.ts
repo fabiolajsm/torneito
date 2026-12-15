@@ -40,5 +40,6 @@ export type TournamentRegistrationsProps = {
   teamsCount: number;
   minPlayersPerTeam: number;
   maxPlayersPerTeam: number;
+  groupAssignmentsExist: boolean;
   onSaved: () => Promise<void>;
 };

@@ -114,6 +114,38 @@ async function recalculateGroupStandings(
   }
 }
 
+async function advanceBracketWinner(
+  supabase: ReturnType<typeof adminClient>,
+  bracketId: string,
+  matchId: string,
+  winnerTeamId: string,
+) {
+  const reference = `WINNER:${matchId}`;
+  for (const side of ["a", "b"] as const) {
+    const slotColumn = side === "a" ? "slot_a_ref" : "slot_b_ref";
+    const teamColumn = side === "a" ? "team_a_id" : "team_b_id";
+    const { data: nextMatch, error: nextMatchError } = await supabase
+      .from("matches")
+      .select("id")
+      .eq("bracket_id", bracketId)
+      .eq(slotColumn, reference)
+      .eq("status", "SCHEDULED")
+      .maybeSingle();
+    if (nextMatchError) throw nextMatchError;
+    if (!nextMatch) continue;
+    const { error: advanceError } = await supabase
+      .from("matches")
+      .update({
+        [teamColumn]: winnerTeamId,
+        [slotColumn]: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", nextMatch.id)
+      .eq("status", "SCHEDULED");
+    if (advanceError) throw advanceError;
+  }
+}
+
 export async function GET(
   request: Request,
   context: { params: Promise<{ matchId: string }> },
@@ -284,6 +316,13 @@ export async function POST(
       if (updateError) throw updateError;
       if (match.group_id)
         await recalculateGroupStandings(supabase, match.group_id);
+      if (match.bracket_id && winnerId)
+        await advanceBracketWinner(
+          supabase,
+          match.bracket_id,
+          match.id,
+          winnerId,
+        );
       return NextResponse.json({ success: true, graceExpiresAt });
     }
 
