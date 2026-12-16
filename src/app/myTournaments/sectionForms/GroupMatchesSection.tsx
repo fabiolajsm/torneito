@@ -409,187 +409,180 @@ export default function GroupMatchesSection({
           </div>
           <div className="group-overview-grid">
             {groupData.map(({ group, entries }) => {
-            const groupMatches =
-              entries.length > 0
-                ? matches.filter((match) => match.group_id === group.id)
-                : [];
-            const isGroupLocked =
-              started ||
-              (entries.length > 0 &&
-                currentAssignmentsKey === savedAssignmentsKey &&
-                groupMatches.length > 0);
-            const fixturesAreCollapsed = Boolean(
-              collapsedFixtures[group.id],
-            );
-            const availableTeams = teams.filter(
-              (team) => !assignedTeamIds.has(team.id),
-            );
+              const groupMatches =
+                entries.length > 0
+                  ? matches.filter((match) => match.group_id === group.id)
+                  : [];
+              const isGroupLocked =
+                started ||
+                (entries.length > 0 &&
+                  currentAssignmentsKey === savedAssignmentsKey &&
+                  groupMatches.length > 0);
+              const fixturesAreCollapsed = Boolean(collapsedFixtures[group.id]);
+              const availableTeams = teams.filter(
+                (team) => !assignedTeamIds.has(team.id),
+              );
 
-            return (
-              <article
-                className={`group-overview-card${isGroupLocked ? " is-locked" : ""}`}
-                key={group.id}
-              >
-                <header className="group-overview-header">
-                  <div className="group-overview-identity">
-                    <span className="group-overview-code">{group.code}</span>
-                    <div className="group-overview-title">
-                      <span className="eyebrow">FASE DE GRUPOS</span>
-                      <h3>{groupLabel(group)}</h3>
+              return (
+                <article
+                  className={`group-overview-card${isGroupLocked ? " is-locked" : ""}`}
+                  key={group.id}
+                >
+                  <header className="group-overview-header">
+                    <div className="group-overview-identity">
+                      <span className="group-overview-code">{group.code}</span>
+                      <div className="group-overview-title">
+                        <span className="eyebrow">FASE DE GRUPOS</span>
+                        <h3>{groupLabel(group)}</h3>
+                      </div>
                     </div>
-                  </div>
-                  {isGroupLocked && (
-                    <span className="group-complete">
-                      <Check size={11} />
-                      Completo
-                    </span>
-                  )}
-                </header>
+                    {isGroupLocked && (
+                      <span className="group-complete">
+                        <Check size={11} />
+                        Completo
+                      </span>
+                    )}
+                  </header>
 
-                <div className="group-overview-assigned">
-                  <div className="group-assigned-heading">
-                    <div>
-                      <Users size={13} />
-                      <span>Duplas asignadas</span>
-                    </div>
-                    <span className="group-assigned-count">
-                      {entries.length}/{maxTeamsPerGroup}
-                    </span>
-                  </div>
-                  {!isGroupLocked && (
-                    <div className="group-add-team">
-                      <select
-                        aria-label={`Agregar equipo a ${groupLabel(group)}`}
-                        value={selectedTeams[group.id] ?? ""}
-                        onChange={(event) =>
-                          setSelectedTeams((current) => ({
-                            ...current,
-                            [group.id]: event.target.value,
-                          }))
-                        }
-                        disabled={started || entries.length >= maxTeamsPerGroup}
-                      >
-                        <option value="">Seleccionar equipo</option>
-                        {availableTeams.map((team) => (
-                          <option key={team.id} value={team.id}>
-                            {teamLabel(team)}
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        className="button button-outline"
-                        onClick={() => addSelectedTeam(group.id)}
-                        disabled={
-                          started || !selectedTeams[group.id] || busy || saving
-                        }
-                        aria-label={`Agregar equipo a ${groupLabel(group)}`}
-                      >
-                        <Plus size={16} />
-                      </button>
-                    </div>
-                  )}
-                  <div className="group-team-list">
-                    {entries.map((entry) => {
-                      const team = teams.find(
-                        (item) => item.id === entry.team_id,
-                      );
-                      return (
-                        <div
-                          className="group-team-row"
-                          key={entry.team_id}
-                        >
-                          <TeamDisplay team={team ?? null} compact />
-                          {!isGroupLocked && (
-                            <button
-                              className="group-remove-team"
-                              onClick={() =>
-                                setGroupTeams(
-                                  group.id,
-                                  entries
-                                    .filter(
-                                      (item) => item.team_id !== entry.team_id,
-                                    )
-                                    .map((item) => item.team_id),
-                                )
-                              }
-                              disabled={busy || saving}
-                              aria-label={`Quitar ${team ? teamLabel(team) : "equipo"} de ${groupLabel(group)}`}
-                            >
-                              Quitar
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {groupMatches.length > 0 && (
-                  <section className="group-fixtures">
-                    <div className="group-fixtures-heading">
+                  <div className="group-overview-assigned">
+                    <div className="group-assigned-heading">
                       <div>
-                        <Dices size={14} />
-                        <span>Partidos generados</span>
-                        <span className="group-fixtures-count">
-                          {groupMatches.length}
-                        </span>
+                        <Users size={13} />
+                        <span>Duplas asignadas</span>
                       </div>
-                      <button
-                        type="button"
-                        className="group-fixtures-toggle"
-                        aria-label={`${fixturesAreCollapsed ? "Mostrar" : "Ocultar"} partidos de ${groupLabel(group)}`}
-                        aria-expanded={!fixturesAreCollapsed}
-                        aria-controls={`group-fixtures-${group.id}`}
-                        onClick={() =>
-                          setCollapsedFixtures((current) => ({
-                            ...current,
-                            [group.id]: !current[group.id],
-                          }))
-                        }
-                      >
-                        {fixturesAreCollapsed ? (
-                          <ChevronDown size={14} aria-hidden="true" />
-                        ) : (
-                          <ChevronUp size={14} aria-hidden="true" />
-                        )}
-                      </button>
+                      <span className="group-assigned-count">
+                        {entries.length}/{maxTeamsPerGroup}
+                      </span>
                     </div>
-                    <div
-                      id={`group-fixtures-${group.id}`}
-                      className="group-fixtures-body"
-                      hidden={fixturesAreCollapsed}
-                    >
-                      <div className="group-fixtures-columns">
-                        <span>ENCUENTRO</span>
-                        <span>TODOS CONTRA TODOS</span>
+                    {!isGroupLocked && (
+                      <div className="group-add-team">
+                        <select
+                          aria-label={`Agregar equipo a ${groupLabel(group)}`}
+                          value={selectedTeams[group.id] ?? ""}
+                          onChange={(event) =>
+                            setSelectedTeams((current) => ({
+                              ...current,
+                              [group.id]: event.target.value,
+                            }))
+                          }
+                          disabled={
+                            started || entries.length >= maxTeamsPerGroup
+                          }
+                        >
+                          <option value="">Seleccionar equipo</option>
+                          {availableTeams.map((team) => (
+                            <option key={team.id} value={team.id}>
+                              {teamLabel(team)}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          className="button button-outline"
+                          onClick={() => addSelectedTeam(group.id)}
+                          disabled={
+                            started ||
+                            !selectedTeams[group.id] ||
+                            busy ||
+                            saving
+                          }
+                          aria-label={`Agregar equipo a ${groupLabel(group)}`}
+                        >
+                          <Plus size={16} />
+                        </button>
                       </div>
-                      <div className="group-fixture-list">
-                        {groupMatches.map((match) => (
-                          <div className="group-fixture-row" key={match.id}>
-                            <span className="group-fixture-team group-fixture-team-a">
-                              <TeamDisplay team={match.team_a} compact />
-                            </span>
-                            <span className="group-fixture-vs">vs</span>
-                            <span className="group-fixture-team group-fixture-team-b">
-                              <TeamDisplay team={match.team_b} compact />
-                            </span>
+                    )}
+                    <div className="group-team-list">
+                      {entries.map((entry) => {
+                        const team = teams.find(
+                          (item) => item.id === entry.team_id,
+                        );
+                        return (
+                          <div className="group-team-row" key={entry.team_id}>
+                            <TeamDisplay team={team ?? null} compact />
+                            {!isGroupLocked && (
+                              <button
+                                className="group-remove-team"
+                                onClick={() =>
+                                  setGroupTeams(
+                                    group.id,
+                                    entries
+                                      .filter(
+                                        (item) =>
+                                          item.team_id !== entry.team_id,
+                                      )
+                                      .map((item) => item.team_id),
+                                  )
+                                }
+                                disabled={busy || saving}
+                                aria-label={`Quitar ${team ? teamLabel(team) : "equipo"} de ${groupLabel(group)}`}
+                              >
+                                Quitar
+                              </button>
+                            )}
                           </div>
-                        ))}
-                      </div>
-                      <footer className="group-fixtures-footer">
-                        <span />
-                        {groupMatches.every(
-                          (match) => match.status === "SCHEDULED",
-                        )
-                          ? "Todos los partidos están por jugar"
-                          : "Partidos del grupo"}
-                      </footer>
+                        );
+                      })}
                     </div>
-                  </section>
-                )}
-              </article>
-            );
-          })}
+                  </div>
+
+                  {groupMatches.length > 0 && (
+                    <section className="group-fixtures">
+                      <div className="group-fixtures-heading">
+                        <div>
+                          <Dices size={14} />
+                          <span>Partidos generados</span>
+                          <span className="group-fixtures-count">
+                            {groupMatches.length}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="group-fixtures-toggle"
+                          aria-label={`${fixturesAreCollapsed ? "Mostrar" : "Ocultar"} partidos de ${groupLabel(group)}`}
+                          aria-expanded={!fixturesAreCollapsed}
+                          aria-controls={`group-fixtures-${group.id}`}
+                          onClick={() =>
+                            setCollapsedFixtures((current) => ({
+                              ...current,
+                              [group.id]: !current[group.id],
+                            }))
+                          }
+                        >
+                          {fixturesAreCollapsed ? (
+                            <ChevronDown size={14} aria-hidden="true" />
+                          ) : (
+                            <ChevronUp size={14} aria-hidden="true" />
+                          )}
+                        </button>
+                      </div>
+                      <div
+                        id={`group-fixtures-${group.id}`}
+                        className="group-fixtures-body"
+                        hidden={fixturesAreCollapsed}
+                      >
+                        <div className="group-fixture-list">
+                          {groupMatches.map((match) => (
+                            <div className="group-fixture-row" key={match.id}>
+                              <span className="group-fixture-team">
+                                <TeamDisplay team={match.team_a} compact />
+                              </span>
+                              <span className="group-fixture-vs">vs</span>
+                              <span className="group-fixture-team group-fixture-team-b">
+                                <TeamDisplay team={match.team_b} compact />
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                        <footer className="group-fixtures-footer">
+                      
+                          Partidos del grupo
+                        </footer>
+                      </div>
+                    </section>
+                  )}
+                </article>
+              );
+            })}
           </div>
         </>
       )}

@@ -884,7 +884,7 @@ p {
 }
 
 .team-display.compact {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .match-meta {
@@ -1341,6 +1341,14 @@ p {
   box-shadow: 0 0 0 3px rgba(87, 143, 107, .1);
 }
 
+.admin-form input:disabled,
+.admin-form select:disabled {
+  color: var(--muted);
+  background: var(--surface-soft);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
 .password-input {
   position: relative;
 }
@@ -1516,6 +1524,11 @@ p {
   grid-column: 1 / -1;
 }
 
+.wide-field:disabled {
+  opacity: .56;
+  cursor: not-allowed;
+}
+
 .participant-fields {
   display: grid;
   grid-template-columns: minmax(140px, 1.5fr) .6fr 1fr;
@@ -1532,6 +1545,11 @@ p {
   color: var(--green);
   font-size: 11px;
   font-weight: 700;
+}
+
+.text-button:disabled {
+  opacity: .56;
+  cursor: not-allowed;
 }
 
 .admin-team-list {
@@ -1873,14 +1891,13 @@ p {
 .group-overview-title .eyebrow {
   display: block;
   margin-bottom: 2px;
-  font-size: 7px;
   letter-spacing: 1px;
 }
 
 .group-overview-title h3 {
   overflow: hidden;
   margin: 0;
-  font: 650 13px/1.2 Manrope, sans-serif;
+  font: 650 13px Manrope, sans-serif;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1894,7 +1911,7 @@ p {
   border-radius: 5px;
   color: var(--green);
   background: var(--green-soft);
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 600;
 }
 
@@ -1912,7 +1929,7 @@ p {
   justify-content: space-between;
   gap: 8px;
   color: var(--muted);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .group-assigned-heading > div {
@@ -1920,7 +1937,7 @@ p {
 }
 
 .group-assigned-count {
-  font-size: 8px;
+  font-size: 12px;
 }
 
 .group-add-team {
@@ -1938,7 +1955,7 @@ p {
   border-radius: 8px;
   color: var(--ink);
   background: var(--surface);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .group-add-team .button {
@@ -1961,12 +1978,11 @@ p {
   justify-content: space-between;
   gap: 8px;
   color: var(--ink);
-  font-size: 9px;
 }
 
 .group-team-row .team-display {
   min-width: 0;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
   overflow-wrap: anywhere;
 }
@@ -1977,7 +1993,7 @@ p {
   border-radius: 5px;
   color: var(--muted);
   background: var(--surface-soft);
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .group-remove-team:hover {
@@ -2005,7 +2021,7 @@ p {
 
 .group-fixtures-heading > div {
   gap: 6px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .group-fixtures-heading > div > svg:first-child {
@@ -2040,25 +2056,11 @@ p {
   border-radius: 4px;
   color: var(--muted);
   background: var(--surface);
-  font-size: 7px;
+  font-size: 10px;
 }
 
 .group-fixtures-body {
   padding: 0 14px 10px;
-}
-
-.group-fixtures-columns {
-  min-height: 28px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  color: var(--muted);
-  font-size: 6px;
-  letter-spacing: 1px;
-}
-
-.group-fixtures-columns span:last-child {
-  text-align: right;
 }
 
 .group-fixture-list {
@@ -2076,14 +2078,14 @@ p {
 
 .group-fixture-team {
   min-width: 0;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .group-fixture-team .team-display {
   display: block;
   overflow-wrap: anywhere;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
 }
 
@@ -2093,18 +2095,18 @@ p {
 
 .group-fixture-vs {
   color: var(--muted);
-  font-size: 7px;
+  font-size: 12px;
   text-align: center;
 }
 
 .group-fixtures-footer {
   min-height: 23px;
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   justify-content: center;
   gap: 5px;
   color: var(--muted);
-  font-size: 7px;
+  font-size: 10px;
 }
 
 .group-fixtures-footer > span {

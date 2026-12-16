@@ -414,17 +414,6 @@ export default function TournamentAdminDetailPage() {
               }
             >
               <label>
-                Horas máximas para que el árbitro modifique un partido jugado (0
-                = sin límite)
-                <input
-                  name="grace_period_hours"
-                  type="number"
-                  min="0"
-                  defaultValue={tournament.grace_period_hours}
-                  disabled={tournamentIsStarted}
-                />
-              </label>
-              <label>
                 Jugadores mín.
                 <input
                   name="min_players_per_team"
@@ -486,6 +475,17 @@ export default function TournamentAdminDetailPage() {
                   />
                 </label>
               )}
+              <label>
+                Horas máximas para que el árbitro modifique un partido jugado (0
+                = sin límite)
+                <input
+                  name="grace_period_hours"
+                  type="number"
+                  min="0"
+                  defaultValue={tournament.grace_period_hours}
+                  disabled={tournamentIsStarted}
+                />
+              </label>
               <button
                 className="button wide-field"
                 disabled={tournamentIsStarted || busy || !hasGameRuleChanges}
@@ -495,61 +495,61 @@ export default function TournamentAdminDetailPage() {
               </button>
             </form>
           </section>
-             {(tournament.status === "draft" || canResetTournament) && (
-        <section className="panel admin-panel tournament-lifecycle-panel">
-          <span className="eyebrow">CICLO DEL TORNEO</span>
-          <h2>Acciones del torneo</h2>
-          <p>
-            {tournamentIsStarted
-              ? "El torneo está iniciado. Para volver a editar su estructura, primero tendrás que resetearlo."
-              : "Iniciá el torneo cuando la configuración, los equipos y los partidos estén listos."}
-          </p>
-          <div className="tournament-lifecycle-actions">
-            {tournament.status === "draft" && (
-              <button
-                className="button"
-                type="button"
-                disabled={busy}
-                onClick={() => requestLifecycleAction("start")}
-              >
-                <Play size={16} />
-                Iniciar torneo
-              </button>
-            )}
-            {canResetTournament && (
-              <button
-                className="button button-outline"
-                type="button"
-                disabled={busy}
-                onClick={() => requestLifecycleAction("reset")}
-              >
-                <RotateCcw size={16} />
-                Resetear torneo
-              </button>
-            )}
-          </div>
-        </section>
-      )}
-      <section className="panel admin-panel tournament-danger-zone">
-        <span className="eyebrow">ZONA DE PELIGRO</span>
-        <h2>Eliminar torneo</h2>
-        <p>
-          Esta acción eliminará permanentemente el torneo y todos sus datos
-          relacionados. No se puede deshacer.
-        </p>
-        <button
-          className="button button-danger"
-          type="button"
-          disabled={busy}
-          onClick={() => requestLifecycleAction("delete")}
-        >
-          <Trash2 size={16} />
-          Eliminar torneo
-        </button>
-      </section>
+          {(tournament.status === "draft" || canResetTournament) && (
+            <section className="panel admin-panel tournament-lifecycle-panel">
+              <span className="eyebrow">CICLO DEL TORNEO</span>
+              <h2>Acciones del torneo</h2>
+              <p>
+                {tournamentIsStarted
+                  ? "El torneo está iniciado. Para volver a editar su estructura, primero tendrás que resetearlo."
+                  : "Iniciá el torneo cuando la configuración, los equipos y los partidos estén listos."}
+              </p>
+              <div className="tournament-lifecycle-actions">
+                {tournament.status === "draft" && (
+                  <button
+                    className="button"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => requestLifecycleAction("start")}
+                  >
+                    <Play size={16} />
+                    Iniciar torneo
+                  </button>
+                )}
+                {canResetTournament && (
+                  <button
+                    className="button button-outline"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => requestLifecycleAction("reset")}
+                  >
+                    <RotateCcw size={16} />
+                    Resetear torneo
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+          <section className="panel admin-panel tournament-danger-zone">
+            <span className="eyebrow">ZONA DE PELIGRO</span>
+            <h2>Eliminar torneo</h2>
+            <p>
+              Esta acción eliminará permanentemente el torneo y todos sus datos
+              relacionados. No se puede deshacer.
+            </p>
+            <button
+              className="button button-danger"
+              type="button"
+              disabled={busy}
+              onClick={() => requestLifecycleAction("delete")}
+            >
+              <Trash2 size={16} />
+              Eliminar torneo
+            </button>
+          </section>
         </aside>
       </div>
-   
+
       {saveDialog && (
         <SaveConfirmationDialog
           open
@@ -763,9 +763,7 @@ export default function TournamentAdminDetailPage() {
     setSaveDialog({ stage: "confirm", target: action });
   }
 
-  async function runLifecycleAction(
-    action: "start" | "reset" | "delete",
-  ) {
+  async function runLifecycleAction(action: "start" | "reset" | "delete") {
     if (
       busy ||
       saveDialog?.stage !== "confirm" ||
